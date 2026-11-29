@@ -1,0 +1,21 @@
+package pages
+
+import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+
+// CommunicationPage is the standalone fallback page for the module's dashboard.
+templ CommunicationPage() {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<title>Communication</title>
+			<link href={ resources.StaticPath("css/app.css") } rel="stylesheet" type="text/css"/>
+		</head>
+		<body class="min-h-screen bg-white text-zinc-900 antialiased">
+			<main class="mx-auto max-w-7xl px-6 py-10 lg:px-8">
+				@CommunicationContent("overview")
+			</main>
+		</body>
+	</html>
+}
