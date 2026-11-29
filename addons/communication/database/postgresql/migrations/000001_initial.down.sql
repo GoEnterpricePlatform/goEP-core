@@ -1,0 +1,2 @@
+-- Roll back the initial PostgreSQL migration for the communication module.
+-- Add DROP statements for objects created by 000001_initial.up.sql below.

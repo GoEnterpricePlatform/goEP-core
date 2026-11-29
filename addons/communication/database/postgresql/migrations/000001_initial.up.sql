@@ -1,0 +1,2 @@
+-- Initial PostgreSQL migration for the communication module.
+-- Add this module's initial tables and indexes below.

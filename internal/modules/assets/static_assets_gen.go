@@ -7,13 +7,15 @@ import (
 	assetModule0 "github.com/GoEnterpricePlatform/goEP-core/addons/billing"
 	assetModule1 "github.com/GoEnterpricePlatform/goEP-core/addons/calendar"
 	assetModule2 "github.com/GoEnterpricePlatform/goEP-core/addons/catalog"
-	assetModule3 "github.com/GoEnterpricePlatform/goEP-core/addons/identity"
+	assetModule3 "github.com/GoEnterpricePlatform/goEP-core/addons/communication"
+	assetModule4 "github.com/GoEnterpricePlatform/goEP-core/addons/identity"
 )
 
 // StaticDirectories maps addon names to their embedded static filesystems.
 var StaticDirectories = map[string]fs.FS{
-	"billing":  assetModule0.StaticAssets,
-	"calendar": assetModule1.StaticAssets,
-	"catalog":  assetModule2.StaticAssets,
-	"identity": assetModule3.StaticAssets,
+	"billing":       assetModule0.StaticAssets,
+	"calendar":      assetModule1.StaticAssets,
+	"catalog":       assetModule2.StaticAssets,
+	"communication": assetModule3.StaticAssets,
+	"identity":      assetModule4.StaticAssets,
 }
