@@ -1,0 +1,19 @@
+package pages
+
+import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+
+// CalendarPage is the standalone fallback page for the module's dashboard.
+templ CalendarPage(data CalendarPageData) {
+	<!DOCTYPE html>
+	<html lang="es">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<title>Calendario | GoEP</title>
+			<link href={ resources.StaticPath("css/app.css") } rel="stylesheet" type="text/css"/>
+		</head>
+		<body class="min-h-screen bg-white text-zinc-900 antialiased">
+			@CalendarOverviewPage(data)
+		</body>
+	</html>
+}

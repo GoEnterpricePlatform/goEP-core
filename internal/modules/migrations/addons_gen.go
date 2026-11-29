@@ -3,13 +3,15 @@ package migrations
 
 import (
 	addonMigration0 "github.com/GoEnterpricePlatform/goEP-core/addons/billing/database/postgresql/migrations"
-	addonMigration1 "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/database/postgresql/migrations"
-	addonMigration2 "github.com/GoEnterpricePlatform/goEP-core/addons/identity/database/postgresql/migrations"
+	addonMigration1 "github.com/GoEnterpricePlatform/goEP-core/addons/calendar/database/postgresql/migrations"
+	addonMigration2 "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/database/postgresql/migrations"
+	addonMigration3 "github.com/GoEnterpricePlatform/goEP-core/addons/identity/database/postgresql/migrations"
 )
 
 // addonMigrations contains PostgreSQL migration files discovered from addon manifests.
 var addonMigrations = []moduleMigrations{
 	{name: "billing", fs: addonMigration0.Files, depends: []string{"identity", "catalog"}},
-	{name: "catalog", fs: addonMigration1.Files, depends: []string{"identity"}},
-	{name: "identity", fs: addonMigration2.Files, depends: []string{}},
+	{name: "calendar", fs: addonMigration1.Files, depends: []string{"identity"}},
+	{name: "catalog", fs: addonMigration2.Files, depends: []string{"identity"}},
+	{name: "identity", fs: addonMigration3.Files, depends: []string{}},
 }
