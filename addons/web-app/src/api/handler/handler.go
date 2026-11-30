@@ -52,6 +52,10 @@ func (h *Handler) ModulesPage(w http.ResponseWriter, r *http.Request) {
 
 	cards := make([]pages.ModuleCard, 0, len(h.AvailableModules))
 	for _, manifest := range h.AvailableModules {
+		if !middlewares.HasPermission(claims.Permissions, manifest.Name+".view") {
+			continue
+		}
+
 		iconURL := ""
 		if manifest.Icon != "" {
 			iconPath := path.Join("modules", manifest.Name, strings.TrimPrefix(manifest.Icon, "static/"))
