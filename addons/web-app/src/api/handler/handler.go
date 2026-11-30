@@ -5,6 +5,8 @@ import (
 	"path"
 	"strings"
 
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/claim"
+	userP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/pages"
 	moduleRegistry "github.com/GoEnterpricePlatform/goEP-core/internal/modules"
@@ -14,12 +16,14 @@ import (
 type Handler struct {
 	MdwSrvTmpl       *middlewares.MdwSrvTmpl
 	AvailableModules []moduleRegistry.Manifest
+	UserSrv          userP.UserSrv
 }
 
-func NewSrcHandler(mux *http.ServeMux, templateV1 *http.ServeMux, mdwSrvtmpl *middlewares.MdwSrvTmpl, availableModules []moduleRegistry.Manifest) *Handler {
+func NewSrcHandler(mux *http.ServeMux, templateV1 *http.ServeMux, mdwSrvtmpl *middlewares.MdwSrvTmpl, availableModules []moduleRegistry.Manifest, userSrv userP.UserSrv) *Handler {
 	h := &Handler{
 		MdwSrvTmpl:       mdwSrvtmpl,
 		AvailableModules: availableModules,
+		UserSrv:          userSrv,
 	}
 
 	// Redirects requests from "/" to the landing page
@@ -40,6 +44,12 @@ func NewSrcHandler(mux *http.ServeMux, templateV1 *http.ServeMux, mdwSrvtmpl *mi
 }
 
 func (h *Handler) ModulesPage(w http.ResponseWriter, r *http.Request) {
+	claims, _ := r.Context().Value(middlewares.AccessTokenClaimsTmplIDKey).(*claim.AccessTokenClaims)
+	if claims == nil {
+		http.Redirect(w, r, "/v1/goep-admin/auth/sign-in", http.StatusFound)
+		return
+	}
+
 	cards := make([]pages.ModuleCard, 0, len(h.AvailableModules))
 	for _, manifest := range h.AvailableModules {
 		iconURL := ""
@@ -56,7 +66,8 @@ func (h *Handler) ModulesPage(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	if err := pages.ModulesPage(cards).Render(r.Context(), w); err != nil {
+	avatarURL, _ := h.UserSrv.GetAvatarURL(r.Context(), claims.UserID)
+	if err := pages.ModulesPage(cards, claims.Email, avatarURL).Render(r.Context(), w); err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 	}
 }

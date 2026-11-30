@@ -2,16 +2,32 @@ package pages
 
 import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
 
-templ ModulesPage(modules []ModuleCard) {
-	@layouts.BaseLayout("modules", ModulesContent(modules))
+templ ModulesPage(modules []ModuleCard, userEmail string, avatarURL string) {
+	@layouts.BaseLayout("modules", ModulesContent(modules, userEmail, avatarURL))
 }
 
-templ ModulesContent(modules []ModuleCard) {
+templ ModulesContent(modules []ModuleCard, userEmail string, avatarURL string) {
 	<div class="min-h-screen bg-white">
 		<header class="border-b border-zinc-200">
 			<div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
 				<a href="/v1/goep-admin/modules" class="text-sm font-bold tracking-[0.2em] text-black">GOEP CORE</a>
-				<span class="text-sm text-zinc-500">Administration</span>
+				<details class="relative">
+					<summary aria-label={ "Account menu for " + userEmail } class="relative flex size-10 cursor-pointer list-none items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-sm font-semibold text-white outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2">
+						<span aria-hidden="true">{ userInitial(userEmail) }</span>
+						if avatarURL != "" {
+							<img src={ avatarURL } alt="" aria-hidden="true" onerror="this.hidden = true" class="absolute inset-0 size-full object-cover"/>
+						}
+					</summary>
+					<div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg">
+						<p class="truncate px-3 py-2 text-sm text-zinc-600">{ userEmail }</p>
+						<div class="my-1 border-t border-zinc-100"></div>
+						<form data-on:submit__prevent="@post('/v1/admin/auth/sign-out')">
+							<button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+								Cerrar sesión
+							</button>
+						</form>
+					</div>
+				</details>
 			</div>
 		</header>
 
