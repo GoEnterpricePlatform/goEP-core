@@ -108,7 +108,9 @@ func (h *Handler) UsersPage(w http.ResponseWriter, r *http.Request) {
 		values.Set("page", strconv.Itoa(target))
 		return "/v1/goep-admin/users?" + values.Encode()
 	}
-	h.renderDashboard(w, r, claims, "users", identityPages.UsersContent(items, roles, query, roleID, status, page, totalPages, total, pageURL(page-1), pageURL(page+1)))
+	canAssignRoles := claimsHasPermission(claims.Permissions, string(permissionDomain.PAdminManage))
+	saved := r.URL.Query().Get("saved") == "1"
+	h.renderDashboard(w, r, claims, "users", identityPages.UsersContent(items, roles, query, roleID, status, page, totalPages, total, pageURL(page-1), pageURL(page+1), canAssignRoles, saved))
 }
 
 func makeUserItems(users []*userDomain.User, roleNames map[string]string, canToggle bool, currentUserID string) []identityPages.UserItem {
@@ -125,7 +127,7 @@ func makeUserItems(users []*userDomain.User, roleNames map[string]string, canTog
 			createdAt = user.CreatedAt.Format("2006-01-02")
 		}
 		items = append(items, identityPages.UserItem{
-			ID: user.ID, Email: user.Email, Roles: userRoles, Active: user.IsActive,
+			ID: user.ID, Email: user.Email, RoleIDs: append([]string{}, user.RoleIDs...), Roles: userRoles, Active: user.IsActive,
 			CreatedAt: createdAt, CanToggle: canToggle && user.ID != currentUserID,
 			IsCurrentUser: user.ID == currentUserID,
 		})
@@ -164,6 +166,60 @@ func (h *Handler) SetUserActive(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	for _, key := range []string{"q", "role", "status", "page"} {
 		if value := r.FormValue(key); value != "" {
+			query.Set(key, value)
+		}
+	}
+	http.Redirect(w, r, "/v1/goep-admin/users?"+query.Encode(), http.StatusSeeOther)
+}
+
+func (h *Handler) SetUserRoles(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(middlewares.AccessTokenClaimsTmplIDKey).(*claim.AccessTokenClaims)
+	if !ok || claims == nil {
+		http.Redirect(w, r, "/v1/goep-admin/auth/sign-in", http.StatusFound)
+		return
+	}
+	userID := r.PathValue("userID")
+	if claims.UserID == userID {
+		http.Error(w, "You cannot change your own roles", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid role assignment", http.StatusBadRequest)
+		return
+	}
+	if _, err := h.UserSrv.Get(r.Context(), userID); err != nil {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+	roles, err := h.RoleSrv.GetAll(r.Context())
+	if err != nil {
+		http.Error(w, "Unable to load roles", http.StatusInternalServerError)
+		return
+	}
+	validRoles := make(map[string]struct{}, len(roles))
+	for _, role := range roles {
+		validRoles[role.ID] = struct{}{}
+	}
+	roleIDs := make([]string, 0, len(r.Form["role_ids"]))
+	seen := make(map[string]struct{}, len(r.Form["role_ids"]))
+	for _, roleID := range r.Form["role_ids"] {
+		if _, ok := validRoles[roleID]; !ok {
+			http.Error(w, "Invalid role", http.StatusBadRequest)
+			return
+		}
+		if _, ok := seen[roleID]; ok {
+			continue
+		}
+		seen[roleID] = struct{}{}
+		roleIDs = append(roleIDs, roleID)
+	}
+	if err := h.UserSrv.SetRoles(r.Context(), userID, roleIDs); err != nil {
+		http.Error(w, "Unable to update user roles", http.StatusInternalServerError)
+		return
+	}
+	query := url.Values{"saved": {"1"}}
+	for _, key := range []string{"q", "role", "status", "page"} {
+		if value := strings.TrimSpace(r.FormValue(key)); value != "" {
 			query.Set(key, value)
 		}
 	}

@@ -3,15 +3,20 @@ package pages
 import (
 	"strconv"
 
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
 )
 
-templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status string, page, totalPages, total int, prevURL, nextURL string) {
+templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status string, page, totalPages, total int, prevURL, nextURL string, canAssignRoles, saved bool) {
+	<div data-signals="{user_role_modal: {open_user_id: ''}}">
 	<section class="w-full">
 		<div class="mb-6">
 			<h1 class="text-2xl font-bold tracking-tight text-black">Users</h1>
 			<p class="mt-1.5 text-sm text-zinc-500">Review accounts, filter by role or status, and control access.</p>
 		</div>
+		if saved {
+			<p role="status" class="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">User roles updated successfully.</p>
+		}
 		<form method="GET" action="/v1/goep-admin/users" class="mb-5 grid grid-cols-1 items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_minmax(10rem,0.7fr)_minmax(9rem,0.6fr)_auto_auto]">
 			<div>
 				<label for="user-search" class="mb-1.5 block text-sm font-medium text-zinc-700">Search</label>
@@ -48,6 +53,7 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 						if status == "inactive" {
 							<option value="inactive" selected>Inactive</option>
 						} else {
+
 							<option value="inactive">Inactive</option>
 						}
 					</select>
@@ -81,6 +87,9 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 							<th scope="col" class="px-4 py-3">Status</th>
 							<th scope="col" class="px-4 py-3">Created</th>
 							<th scope="col" class="px-4 py-3">Access</th>
+							if canAssignRoles {
+								<th scope="col" class="px-4 py-3 text-right">Actions</th>
+							}
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-zinc-100">
@@ -135,6 +144,25 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 										}
 									}
 								</td>
+								if canAssignRoles {
+									<td class="whitespace-nowrap px-4 py-4 text-right">
+										<button type="button" popovertarget={ "user-actions-" + user.ID } aria-label={ "More actions for " + user.Email } class="inline-flex size-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+											<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="size-5 fill-current">
+												<circle cx="4" cy="10" r="1.5"></circle><circle cx="10" cy="10" r="1.5"></circle><circle cx="16" cy="10" r="1.5"></circle>
+											</svg>
+										</button>
+										<div id={ "user-actions-" + user.ID } popover="auto" class="user-actions-popover z-50 min-w-44 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg">
+											if user.IsCurrentUser {
+												<span class="block rounded-lg px-3 py-2.5 text-sm text-zinc-400">You cannot change your own roles</span>
+											} else {
+										<button type="button" data-on:click={ "$user_role_modal.open_user_id = '" + user.ID + "'; document.getElementById('user-actions-" + user.ID + "').hidePopover()" } class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Assign roles</button>
+											}
+										</div>
+										if !user.IsCurrentUser {
+											@RoleAssignmentDialog(user, roles, query, roleID, status, page)
+										}
+									</td>
+								}
 							</tr>
 						}
 					</tbody>
@@ -154,4 +182,48 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 			</nav>
 		}
 	</section>
+	</div>
+}
+
+templ RoleAssignmentDialog(user UserItem, roles []*domain.Role, query, roleID, status string, page int) {
+	@components.Modal(
+		"role-assignment-" + user.ID,
+		"$user_role_modal.open_user_id == '" + user.ID + "'",
+		"w-[640px]",
+	) {
+		<div class="w-full rounded-xl bg-white p-5 text-left shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:p-7">
+			<h2 id={ "role-assignment-title-" + user.ID } class="text-lg font-semibold text-zinc-900">Assign roles</h2>
+			<p class="mt-1 break-all text-sm text-zinc-600">{ user.Email }</p>
+			<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/roles" } class="mt-5 border-t border-zinc-100 pt-5">
+				<input type="hidden" name="q" value={ query }/>
+				<input type="hidden" name="role" value={ roleID }/>
+				<input type="hidden" name="status" value={ status }/>
+				<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
+				<fieldset>
+					<legend class="text-sm font-semibold text-zinc-900">Roles</legend>
+					<p id={ "role-assignment-help-" + user.ID } class="mt-1 text-sm text-zinc-500">Select all roles this user should have. Saving replaces their current role assignments.</p>
+					if len(roles) == 0 {
+						<p class="mt-4 text-sm text-zinc-500">No roles are available. Create a role in Roles and permissions first.</p>
+					} else {
+						<div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+							for _, role := range roles {
+								<label for={ "assign-role-" + user.ID + "-" + role.ID } class="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50">
+									if user.HasRole(role.ID) {
+										<input id={ "assign-role-" + user.ID + "-" + role.ID } type="checkbox" name="role_ids" value={ role.ID } checked aria-describedby={ "role-assignment-help-" + user.ID } class="size-4 rounded border-zinc-400 accent-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"/>
+									} else {
+										<input id={ "assign-role-" + user.ID + "-" + role.ID } type="checkbox" name="role_ids" value={ role.ID } aria-describedby={ "role-assignment-help-" + user.ID } class="size-4 rounded border-zinc-400 accent-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"/>
+									}
+									<span class="min-w-0 break-words font-medium">{ role.Name }</span>
+								</label>
+							}
+						</div>
+					}
+				</fieldset>
+				<div class="mt-6 flex flex-wrap justify-end gap-2.5">
+					<button type="button" data-on:click="$user_role_modal.open_user_id = ''" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Cancel</button>
+					<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Save roles</button>
+				</div>
+			</form>
+		</div>
+		}
 }

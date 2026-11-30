@@ -17,6 +17,7 @@ type UserRepo interface {
 	ExistsByEmail(ctx context.Context, email string) (bool, error)
 	UpdateAvatarPath(ctx context.Context, userID string, imgPath string, updatedAt time.Time) error
 	UpdateActive(ctx context.Context, userID string, active bool, updatedAt time.Time) error
+	UpdateRoles(ctx context.Context, userID string, roleIDs []string, updatedAt time.Time) error
 	ConfirmEmail(ctx context.Context, userID string) error
 
 	// Admin
@@ -35,7 +36,9 @@ type UserFilter struct {
 
 type UserSrv interface {
 	List(ctx context.Context, filter UserFilter) ([]*domain.User, int, error)
+	Get(ctx context.Context, userID string) (*domain.User, error)
 	SetActive(ctx context.Context, userID string, active bool) error
+	SetRoles(ctx context.Context, userID string, roleIDs []string) error
 	UploadAvatar(ctx context.Context, path string, file io.Reader, userID string, contentType string) error
 }
 
