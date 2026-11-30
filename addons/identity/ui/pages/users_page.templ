@@ -1,31 +1,157 @@
 package pages
 
-templ UsersContent() {
-	<section>
+import (
+	"strconv"
 
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+)
+
+templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status string, page, totalPages, total int, prevURL, nextURL string) {
+	<section class="w-full">
 		<div class="mb-6">
-			<h1 class="text-2xl font-bold tracking-tight text-black">
-				Users
-			</h1>
-
-			<p class="mt-1 text-sm text-zinc-500">
-				Welcome to your dashboard.
-			</p>
+			<h1 class="text-2xl font-bold tracking-tight text-black">Users</h1>
+			<p class="mt-1.5 text-sm text-zinc-500">Review accounts, filter by role or status, and control access.</p>
 		</div>
-
-		<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-
-			<div class="rounded-xl border border-zinc-200 bg-white p-5">
-				<p class="text-sm text-zinc-500">Users</p>
-				<p class="mt-2 text-2xl font-bold">120</p>
+		<form method="GET" action="/v1/goep-admin/users" class="mb-5 grid grid-cols-1 items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_minmax(10rem,0.7fr)_minmax(9rem,0.6fr)_auto_auto]">
+			<div>
+				<label for="user-search" class="mb-1.5 block text-sm font-medium text-zinc-700">Search</label>
+				<input id="user-search" name="q" type="search" value={ query } placeholder="Email" class="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200"/>
 			</div>
-
-			<div class="rounded-xl border border-zinc-200 bg-white p-5">
-				<p class="text-sm text-zinc-500">Posts</p>
-				<p class="mt-2 text-2xl font-bold">48</p>
+			<div>
+				<label for="user-role" class="mb-1.5 block text-sm font-medium text-zinc-700">Role</label>
+				<div class="relative">
+					<select id="user-role" name="role" class="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200">
+						<option value="">All roles</option>
+						for _, role := range roles {
+							if role.ID == roleID {
+								<option value={ role.ID } selected>{ role.Name }</option>
+							} else {
+								<option value={ role.ID }>{ role.Name }</option>
+							}
+						}
+					</select>
+					<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500">
+						<path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path>
+					</svg>
+				</div>
 			</div>
-
+			<div>
+				<label for="user-status" class="mb-1.5 block text-sm font-medium text-zinc-700">Status</label>
+				<div class="relative">
+					<select id="user-status" name="status" class="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200">
+						<option value="">All statuses</option>
+						if status == "active" {
+							<option value="active" selected>Active</option>
+						} else {
+							<option value="active">Active</option>
+						}
+						if status == "inactive" {
+							<option value="inactive" selected>Inactive</option>
+						} else {
+							<option value="inactive">Inactive</option>
+						}
+					</select>
+					<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500">
+						<path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path>
+					</svg>
+				</div>
+			</div>
+			<button type="submit" class="min-h-11 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Filter</button>
+			<a href="/v1/goep-admin/users" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Clear</a>
+		</form>
+		<div class="mb-3 flex items-center justify-between gap-3">
+			<p class="text-sm text-zinc-500">{ strconv.Itoa(total) } users</p>
+			if total > 0 {
+				<p class="text-sm text-zinc-500">Page { strconv.Itoa(page) } of { strconv.Itoa(totalPages) }</p>
+			}
 		</div>
-
+		if len(users) == 0 {
+			<div class="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
+				<p class="text-sm font-medium text-zinc-900">No users found</p>
+				<p class="mt-1 text-sm text-zinc-500">Try another search or change the filters.</p>
+			</div>
+		} else {
+			<div tabindex="0" role="region" aria-label="Users table" class="overflow-x-auto rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+				<table class="w-full min-w-[720px] border-collapse text-left text-sm">
+					<caption class="sr-only">System users and their access status</caption>
+					<thead class="bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+						<tr>
+							<th scope="col" class="px-4 py-3">Email</th>
+							<th scope="col" class="px-4 py-3">Role</th>
+							<th scope="col" class="px-4 py-3">Status</th>
+							<th scope="col" class="px-4 py-3">Created</th>
+							<th scope="col" class="px-4 py-3">Access</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-zinc-100">
+						for _, user := range users {
+							<tr class="text-zinc-700">
+								<th scope="row" class="max-w-[22rem] break-all px-4 py-4 font-medium text-zinc-900">{ user.Email }</th>
+								<td class="px-4 py-4">
+									if len(user.Roles) == 0 {
+										<span class="text-zinc-400">No role</span>
+									} else {
+										<div class="flex flex-wrap gap-1.5">
+											for _, role := range user.Roles {
+												<span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-700">{ role }</span>
+											}
+										</div>
+									}
+								</td>
+								<td class="px-4 py-4">
+									if user.Active {
+										<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Active</span>
+									} else {
+										<span class="inline-flex rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">Inactive</span>
+									}
+								</td>
+								<td class="whitespace-nowrap px-4 py-4 text-zinc-500">{ user.CreatedAt }</td>
+								<td class="px-4 py-4">
+									if user.CanToggle {
+										if user.Active {
+											<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit="return confirm('Deactivate this user?')">
+												<input type="hidden" name="active" value="false"/>
+												<input type="hidden" name="q" value={ query }/>
+												<input type="hidden" name="role" value={ roleID }/>
+												<input type="hidden" name="status" value={ status }/>
+												<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
+												<button type="submit" class="min-h-10 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Deactivate</button>
+											</form>
+										} else {
+											<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit="return confirm('Activate this user?')">
+												<input type="hidden" name="active" value="true"/>
+												<input type="hidden" name="q" value={ query }/>
+												<input type="hidden" name="role" value={ roleID }/>
+												<input type="hidden" name="status" value={ status }/>
+												<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
+												<button type="submit" class="min-h-10 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Activate</button>
+											</form>
+										}
+									} else {
+										if user.IsCurrentUser {
+											<span class="text-xs text-zinc-400">Current user</span>
+										} else {
+											<span class="text-xs text-zinc-400">No permission</span>
+										}
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<nav aria-label="User pages" class="mt-5 flex flex-wrap items-center justify-between gap-3">
+				if page > 1 {
+					<a href={ templ.URL(prevURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Previous</a>
+				} else {
+					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">Previous</span>
+				}
+				if page < totalPages {
+					<a href={ templ.URL(nextURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Next</a>
+				} else {
+					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">Next</span>
+				}
+			</nav>
+		}
 	</section>
 }

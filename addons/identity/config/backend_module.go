@@ -7,6 +7,7 @@ import (
 	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	tokenPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/port"
+	userPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/modules"
 	cookiePort "github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/handler/cookie/port"
 	middlewarePort "github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/middlewares/port"
@@ -51,6 +52,9 @@ func RegisterBackendModule(registry *modules.Registry) error {
 			return nil, err
 		}
 		if err := modules.ProvideService[rolePort.RoleSrv](runtime.Services, module.RoleSrv); err != nil {
+			return nil, err
+		}
+		if err := modules.ProvideService[userPort.UserSrv](runtime.Services, module.UserSrv); err != nil {
 			return nil, err
 		}
 		if err := modules.ProvideService[permissionPort.PermissionSrv](runtime.Services, module.PermissionSrv); err != nil {

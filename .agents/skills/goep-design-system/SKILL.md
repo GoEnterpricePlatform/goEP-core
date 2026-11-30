@@ -19,6 +19,8 @@ These are confirmed locations in the current GoEP repository; re-check them when
 
 The current shared UI includes `Header`, `DashboardHeader`, `Sidebar`, form fields, and page layouts. Search for the exact component or an equivalent before creating another. Existing pages commonly use a restrained black, white, and zinc palette, Tailwind spacing and typography utilities, rounded-lg controls, and zinc borders. These are observations to verify against current source, not permission to hard-code a new specification or override newer conventions.
 
+For `<select>` controls, keep a clear, consistent gap between the dropdown chevron and the right border. Native indicators can sit too close to the edge; when that happens, hide only the native indicator, overlay a decorative chevron inset from the edge, and reserve matching right padding for option text. Keep the native `<select>` itself for keyboard and form behavior.
+
 ## Workflow
 
 1. Read applicable `AGENTS.md` instructions and inspect the target module's current page, its layout, nearby templates/styles, and related routes or integration points.

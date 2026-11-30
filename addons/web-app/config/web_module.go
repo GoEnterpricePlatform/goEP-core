@@ -5,6 +5,7 @@ import (
 	authPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/auth/port"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	tokenPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/port"
+	userPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/modules"
 	cookiePort "github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/handler/cookie/port"
 )
@@ -35,6 +36,10 @@ func initializeWebApp(runtime modules.WebRuntime) error {
 	if err != nil {
 		return err
 	}
+	usersSrv, err := modules.RequireService[userPort.UserSrv](runtime.Services)
+	if err != nil {
+		return err
+	}
 
 	NewWebAppModule(ModuleConfig{
 		AppEnvs:    runtime.AppEnvs,
@@ -46,6 +51,7 @@ func initializeWebApp(runtime modules.WebRuntime) error {
 			CookieSrv: cookieSrv,
 			AdminSrv:  adminSrv,
 			RolesSrv:  rolesSrv,
+			UsersSrv:  usersSrv,
 		},
 		AvailableModules: runtime.AvailableModules,
 	})

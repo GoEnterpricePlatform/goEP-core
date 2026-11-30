@@ -6,6 +6,7 @@ import (
 	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	rolesHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/roles/handler"
+	userPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
 	sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modules/navigation"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
 	"github.com/a-h/templ"
@@ -15,6 +16,7 @@ import (
 type DashboardLayout func(activePage string, roles, permissions []string, menu []sharedNavigation.Item, content templ.Component) templ.Component
 
 type Handler struct {
+	UserSrv         userPort.UserSrv
 	RoleSrv         rolePort.RoleSrv
 	MdwSrvTmpl      *middlewares.MdwSrvTmpl
 	DashboardLayout DashboardLayout
@@ -22,12 +24,14 @@ type Handler struct {
 }
 
 func NewHandler(
+	userSrv userPort.UserSrv,
 	roleSrv rolePort.RoleSrv,
 	apiBaseURL string,
 	mdwSrvTmpl *middlewares.MdwSrvTmpl,
 	dashboardLayout DashboardLayout,
 ) *Handler {
 	return &Handler{
+		UserSrv:         userSrv,
 		RoleSrv:         roleSrv,
 		MdwSrvTmpl:      mdwSrvTmpl,
 		DashboardLayout: dashboardLayout,
@@ -42,6 +46,9 @@ func (h *Handler) RegisterRoutes(templateV1 *http.ServeMux) {
 	))
 	templateV1.Handle("/goep-admin/users", h.MdwSrvTmpl.Authenticate(
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewUsers), http.HandlerFunc(h.UsersPage)),
+	))
+	templateV1.Handle("POST /goep-admin/users/{userID}/status", h.MdwSrvTmpl.Authenticate(
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PUserChangeActive), http.HandlerFunc(h.SetUserActive)),
 	))
 	templateV1.Handle("/goep-admin/roles-permissions", h.MdwSrvTmpl.Authenticate(
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewRolesPermissions), http.HandlerFunc(h.RolesPermissionsPage)),
