@@ -26,8 +26,16 @@ func (s *Service) List(ctx context.Context, filter port.UserFilter) ([]*domain.U
 	return s.UserRepo.List(ctx, filter)
 }
 
+func (s *Service) Get(ctx context.Context, userID string) (*domain.User, error) {
+	return s.UserRepo.Find(ctx, userID)
+}
+
 func (s *Service) SetActive(ctx context.Context, userID string, active bool) error {
 	return s.UserRepo.UpdateActive(ctx, userID, active, time.Now().UTC())
+}
+
+func (s *Service) SetRoles(ctx context.Context, userID string, roleIDs []string) error {
+	return s.UserRepo.UpdateRoles(ctx, userID, roleIDs, time.Now().UTC())
 }
 
 func NewUserSrv(userRepo port.UserRepo, userFileStg port.UserFileStg, mdlName string) *Service {

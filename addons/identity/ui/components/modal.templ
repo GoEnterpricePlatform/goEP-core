@@ -3,7 +3,8 @@ package components
 // style="display: none;" It serves to avoid having a fash, on the screen so it gives datastar time to evaluate the expression
 templ Modal(
 	id string,
-	showExpression string, 
+	showExpression string,
+	widthClass string,
 ) {
 
 	<div
@@ -13,7 +14,7 @@ templ Modal(
 		data-attr:style={ showExpression + " ? 'display:flex' : 'display:none'" }
 	>
 
-		<div class="w-[420px] max-w-full max-h-[calc(100vh-32px)] overflow-y-auto">
+		<div class={ widthClass + " max-w-full max-h-[calc(100vh-32px)] overflow-x-hidden overflow-y-auto" }>
 
 			{ children... }
 
