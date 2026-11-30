@@ -13,6 +13,7 @@ import (
 
 	roleP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	identityUIHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/handler"
+	userP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
 	adminHandler "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/modules/identity/admin/api/handler"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
 	srcHandler "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/api/handler"
@@ -36,6 +37,7 @@ type ModuleDeps struct {
 	CookieSrv cookieP.CookieSrv
 	AdminSrv  adminP.AdminSrv
 	RolesSrv  roleP.RoleSrv
+	UsersSrv  userP.UserSrv
 }
 
 func NewWebAppModule(cfg ModuleConfig) {
@@ -51,6 +53,7 @@ func NewWebAppModule(cfg ModuleConfig) {
 	srcHandler.NewSrcHandler(cfg.Mux, cfg.TemplateV1, mdwSrvTmpl, cfg.AvailableModules)
 
 	identityUI := identityUIHandler.NewHandler(
+		cfg.Deps.UsersSrv,
 		cfg.Deps.RolesSrv,
 		cfg.AppEnvs.ApiBaseUrl,
 		mdwSrvTmpl,
