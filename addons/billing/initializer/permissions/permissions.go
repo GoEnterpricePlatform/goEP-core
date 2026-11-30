@@ -3,6 +3,7 @@ package permissions
 import (
 	"context"
 
+	moduleDomain "github.com/GoEnterpricePlatform/goEP-core/addons/billing/domain"
 	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/modules"
@@ -13,5 +14,5 @@ func Register(services *modules.Services) error {
 	if err != nil {
 		return err
 	}
-	return permissionService.RegisterPermission(context.Background(), permissionDomain.PermissionName("view.billing"), permissionDomain.PermissionTypeView)
+	return permissionService.RegisterPermission(context.Background(), permissionDomain.PermissionName(moduleDomain.PBillingView), permissionDomain.PermissionTypeView)
 }

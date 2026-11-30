@@ -30,7 +30,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 		return
 	}
 	protect := func(next http.Handler) http.Handler {
-		return h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission("view.calendar", next))
+		return h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(domain.PCalendarView, next))
 	}
 	mux.Handle("GET /goep-admin/modules/calendar", protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/calendar/", http.StatusSeeOther)

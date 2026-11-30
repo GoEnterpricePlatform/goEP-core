@@ -3,6 +3,7 @@ package config
 import (
 	adminPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/admin/port"
 	authPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/auth/port"
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/initializer/permissions"
 	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	tokenPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/port"
@@ -14,6 +15,9 @@ import (
 // RegisterBackendModule connects Identity's typed constructor to the generic
 // backend lifecycle and publishes its authentication and permission contracts.
 func RegisterBackendModule(registry *modules.Registry) error {
+	if err := modules.RegisterPermissionInitializer(registry, "identity", permissions.Register); err != nil {
+		return err
+	}
 	if err := modules.RegisterFactory(registry, modules.Factory[ModuleConfig, *Module]{
 		Name: "identity",
 		New:  NewIdentityModule,
