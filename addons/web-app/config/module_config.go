@@ -49,10 +49,10 @@ func NewWebAppModule(cfg ModuleConfig) {
 	mdwSrvTmpl := middlewareServiceTmpl.NewMdwSrvTmpl(cfg.Deps.TokenSrv, cfg.Deps.AuthSrv, cfg.Deps.CookieSrv)
 
 	// Templates - admin
-	adminH := adminHandler.NewAdminHandler(cfg.Deps.AdminSrv, cfg.Deps.CookieSrv, cfg.AppEnvs.ApiBaseUrl, mdwSrvTmpl)
+	adminH := adminHandler.NewAdminHandler(cfg.Deps.AdminSrv, cfg.Deps.TokenSrv, cfg.Deps.CookieSrv, cfg.AppEnvs.ApiBaseUrl, mdwSrvTmpl)
 	adminH.RegisterRoutes(cfg.Mux, cfg.TemplateV1)
 
-	srcHandler.NewSrcHandler(cfg.Mux, cfg.TemplateV1, mdwSrvTmpl, cfg.AvailableModules)
+	srcHandler.NewSrcHandler(cfg.Mux, cfg.TemplateV1, mdwSrvTmpl, cfg.AvailableModules, cfg.Deps.UsersSrv)
 
 	identityUI := identityUIHandler.NewHandler(
 		cfg.Deps.UsersSrv,

@@ -11,4 +11,5 @@ type AdminSrv interface {
 	ExistsAdmin(ctx context.Context) (bool, error)
 	SignUp(ctx context.Context, user *domain.User) error
 	SignIn(ctx context.Context, email string, password string, rememberMe bool) (*domain.User, *sessionD.Session, error)
+	SignOut(ctx context.Context, refreshTokenID string) error
 }
