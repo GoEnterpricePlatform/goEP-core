@@ -3,6 +3,7 @@ package config
 import (
 	adminPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/admin/port"
 	authPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/auth/port"
+	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	tokenPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/port"
 	userPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
@@ -36,6 +37,10 @@ func initializeWebApp(runtime modules.WebRuntime) error {
 	if err != nil {
 		return err
 	}
+	permissionsSrv, err := modules.RequireService[permissionPort.PermissionSrv](runtime.Services)
+	if err != nil {
+		return err
+	}
 	usersSrv, err := modules.RequireService[userPort.UserSrv](runtime.Services)
 	if err != nil {
 		return err
@@ -46,12 +51,13 @@ func initializeWebApp(runtime modules.WebRuntime) error {
 		Mux:        runtime.Mux,
 		TemplateV1: runtime.TemplateV1,
 		Deps: ModuleDeps{
-			TokenSrv:  tokenSrv,
-			AuthSrv:   authSrv,
-			CookieSrv: cookieSrv,
-			AdminSrv:  adminSrv,
-			RolesSrv:  rolesSrv,
-			UsersSrv:  usersSrv,
+			TokenSrv:      tokenSrv,
+			AuthSrv:       authSrv,
+			CookieSrv:     cookieSrv,
+			AdminSrv:      adminSrv,
+			RolesSrv:      rolesSrv,
+			PermissionSrv: permissionsSrv,
+			UsersSrv:      usersSrv,
 		},
 		AvailableModules: runtime.AvailableModules,
 	})

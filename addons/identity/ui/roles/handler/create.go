@@ -96,4 +96,17 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	permissions, err := h.PermissionSrv.GetAll(r.Context())
+	if err != nil {
+		http.Error(w, "Unable to load permissions", http.StatusInternalServerError)
+		return
+	}
+	if err := sse.PatchElementTempl(
+		components.RolePermissionAssignmentDialog(role, components.GroupPermissions(permissions)),
+		datastar.WithSelector("#role-permission-dialogs"),
+		datastar.WithModeAppend(),
+	); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 }

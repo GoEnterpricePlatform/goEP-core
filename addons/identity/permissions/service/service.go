@@ -21,6 +21,14 @@ func NewPermissionSrv(permissionRepo permissionPort.PermissionRepo, roleRepo rol
 	return &Service{PermissionRepo: permissionRepo, RoleRepo: roleRepo}
 }
 
+func (s *Service) GetAll(ctx context.Context) ([]*permissionDomain.Permission, error) {
+	permissions, err := s.PermissionRepo.FindAll(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get all permissions: %w", err)
+	}
+	return permissions, nil
+}
+
 func (s *Service) RegisterPermission(ctx context.Context, name permissionDomain.PermissionName, permissionType permissionDomain.PermissionType) error {
 	if name == "" {
 		return fmt.Errorf("permission name is required")

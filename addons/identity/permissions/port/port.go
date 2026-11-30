@@ -16,10 +16,12 @@ type PermissionRepo interface {
 	Exists(ctx context.Context, name domain.PermissionName) (bool, error)
 	FindByNames(ctx context.Context, names []domain.PermissionName) ([]*domain.Permission, error)
 	FindByIDs(ctx context.Context, permissionsIDs []string) ([]*domain.Permission, error)
+	FindAll(ctx context.Context) ([]*domain.Permission, error)
 }
 
 // PermissionSrv registers module-defined permissions and assigns them to the
 // system administrator role.
 type PermissionSrv interface {
 	RegisterPermission(ctx context.Context, name domain.PermissionName, permissionType domain.PermissionType) error
+	GetAll(ctx context.Context) ([]*domain.Permission, error)
 }

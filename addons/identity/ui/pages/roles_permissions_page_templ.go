@@ -13,7 +13,7 @@ import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 )
 
-func RolesPermissionsContent(roles []*domain.Role) templ.Component {
+func RolesPermissionsContent(roles []*domain.Role, permissionGroups []components.PermissionGroup, saved bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -34,15 +34,25 @@ func RolesPermissionsContent(roles []*domain.Role) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-signals=\"{\r\n\t\t\trole_form: {\r\n\t\t\t\tid: '',\r\n\t\t\t\tname: '',\r\n\t\t\t},\r\n\t\t\tmodal: {\r\n\t\t\t\tdomain:'',\r\n\t\t\t\taction: '',\r\n\t\t\t},\r\n\t\t\terror: '',\r\n\t\t\tis_loading: false,\t\t\t\r\n\t\t}\"><section class=\"w-full\"><div class=\"mb-6 flex items-center justify-between gap-5\"><div><h1 class=\"text-2xl font-bold tracking-tight text-black\">Roles and permissions</h1><p class=\"mt-1.5 text-sm text-zinc-500\">Manage application roles and their permissions.</p></div></div><div class=\"flex justify-end mb-5\"><button type=\"button\" class=\"rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800\" data-on:click=\"\r\n\t\t\t\t\t\t$role_form.id = '';\r\n\t\t\t\t\t\t$role_form.name = '';\r\n\r\n\t\t\t\t\t\t$error = '';\r\n\r\n\t\t\t\t\t\t$modal.domain = 'role';\r\n\t\t\t\t\t\t$modal.action = 'form';\r\n\t\t\t\t\t\">Create</button></div><div id=\"role-list\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-signals=\"{\r\n\t\t\trole_form: {\r\n\t\t\t\tid: '',\r\n\t\t\t\tname: '',\r\n\t\t\t},\r\n\t\t\tmodal: {\r\n\t\t\t\tdomain:'',\r\n\t\t\t\taction: '',\r\n\t\t\t},\r\n\t\t\tpermission_assignment: { role_id: '' },\r\n\t\t\tpermission_filter: { module: '' },\r\n\t\t\terror: '',\r\n\t\t\tis_loading: false,\t\t\t\r\n\t\t}\"><section class=\"w-full\"><div class=\"mb-6 flex items-center justify-between gap-5\"><div><h1 class=\"text-2xl font-bold tracking-tight text-black\">Roles and permissions</h1><p class=\"mt-1.5 text-sm text-zinc-500\">Manage application roles and their permissions.</p></div></div><div class=\"flex justify-end mb-5\"><button type=\"button\" class=\"rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800\" data-on:click=\"\r\n\t\t\t\t\t\t$role_form.id = '';\r\n\t\t\t\t\t\t$role_form.name = '';\r\n\r\n\t\t\t\t\t\t$error = '';\r\n\r\n\t\t\t\t\t\t$modal.domain = 'role';\r\n\t\t\t\t\t\t$modal.action = 'form';\r\n\t\t\t\t\t\">Create</button></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.RoleList(roles).Render(ctx, templ_7745c5c3_Buffer)
+		if saved {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p role=\"status\" class=\"mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800\">Role permissions updated successfully.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"role-list\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
+		templ_7745c5c3_Err = components.RoleList(roles, permissionGroups).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -50,7 +60,7 @@ func RolesPermissionsContent(roles []*domain.Role) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

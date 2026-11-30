@@ -111,4 +111,19 @@ func (h Handler) Update(w http.ResponseWriter, r *http.Request) {
 		datastar.WithSelector("#role-row-"+id),
 		datastar.WithModeOuter(),
 	)
+	permissions, err := h.PermissionSrv.GetAll(r.Context())
+	if err != nil {
+		http.Error(w, "Unable to load permissions", http.StatusInternalServerError)
+		return
+	}
+	updatedRole, err := h.RoleSrv.Get(r.Context(), id)
+	if err != nil {
+		http.Error(w, "Unable to load role permissions", http.StatusInternalServerError)
+		return
+	}
+	_ = sse.PatchElementTempl(
+		components.RolePermissionAssignmentDialog(updatedRole, components.GroupPermissions(permissions)),
+		datastar.WithSelector("#role-permissions-"+id),
+		datastar.WithModeOuter(),
+	)
 }
