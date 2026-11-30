@@ -11,6 +11,7 @@ import (
 	tokenP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/port"
 	cookieP "github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/handler/cookie/port"
 
+	permissionP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	roleP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	identityUIHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/handler"
 	userP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
@@ -32,12 +33,13 @@ type ModuleConfig struct {
 // ModuleDeps groups the external dependencies (from other modules/services)
 // that this module needs to function.
 type ModuleDeps struct {
-	TokenSrv  tokenP.TokenSrv
-	AuthSrv   authP.AuthSrv
-	CookieSrv cookieP.CookieSrv
-	AdminSrv  adminP.AdminSrv
-	RolesSrv  roleP.RoleSrv
-	UsersSrv  userP.UserSrv
+	TokenSrv      tokenP.TokenSrv
+	AuthSrv       authP.AuthSrv
+	CookieSrv     cookieP.CookieSrv
+	AdminSrv      adminP.AdminSrv
+	RolesSrv      roleP.RoleSrv
+	PermissionSrv permissionP.PermissionSrv
+	UsersSrv      userP.UserSrv
 }
 
 func NewWebAppModule(cfg ModuleConfig) {
@@ -55,6 +57,7 @@ func NewWebAppModule(cfg ModuleConfig) {
 	identityUI := identityUIHandler.NewHandler(
 		cfg.Deps.UsersSrv,
 		cfg.Deps.RolesSrv,
+		cfg.Deps.PermissionSrv,
 		cfg.AppEnvs.ApiBaseUrl,
 		mdwSrvTmpl,
 		layouts.DashboardLayout,

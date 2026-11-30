@@ -534,6 +534,9 @@
   .w-\[640px\] {
     width: 640px;
   }
+  .w-\[760px\] {
+    width: 760px;
+  }
   .w-\[min\(32rem\,calc\(100\%-2rem\)\)\] {
     width: min(32rem, calc(100% - 2rem));
   }
@@ -584,6 +587,9 @@
   }
   .min-w-44 {
     min-width: calc(var(--spacing) * 44);
+  }
+  .min-w-48 {
+    min-width: calc(var(--spacing) * 48);
   }
   .min-w-\[680px\] {
     min-width: 680px;
@@ -1159,6 +1165,9 @@
   }
   .text-zinc-950 {
     color: var(--color-zinc-950);
+  }
+  .capitalize {
+    text-transform: capitalize;
   }
   .lowercase {
     text-transform: lowercase;

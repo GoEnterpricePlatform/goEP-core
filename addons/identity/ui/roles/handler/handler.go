@@ -3,25 +3,29 @@ package handler
 import (
 	"net/http"
 
+	permissionP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	roleP "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
 )
 
 type Handler struct {
-	RoleSrv    roleP.RoleSrv
-	ApiBaseUrl string
-	MdwSrvTmpl *middlewares.MdwSrvTmpl
+	RoleSrv       roleP.RoleSrv
+	PermissionSrv permissionP.PermissionSrv
+	ApiBaseUrl    string
+	MdwSrvTmpl    *middlewares.MdwSrvTmpl
 }
 
 func NewRolesTmplHandler(
 	roleSrv roleP.RoleSrv,
+	permissionSrv permissionP.PermissionSrv,
 	apiBaseUrl string,
 	mdwSrvtmpl *middlewares.MdwSrvTmpl,
 ) *Handler {
 	h := &Handler{
-		RoleSrv:    roleSrv,
-		ApiBaseUrl: apiBaseUrl,
-		MdwSrvTmpl: mdwSrvtmpl,
+		RoleSrv:       roleSrv,
+		PermissionSrv: permissionSrv,
+		ApiBaseUrl:    apiBaseUrl,
+		MdwSrvTmpl:    mdwSrvtmpl,
 	}
 
 	return h

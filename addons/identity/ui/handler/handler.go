@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
+	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	rolesHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/roles/handler"
 	userPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/port"
@@ -18,6 +19,7 @@ type DashboardLayout func(activePage string, roles, permissions []string, menu [
 type Handler struct {
 	UserSrv         userPort.UserSrv
 	RoleSrv         rolePort.RoleSrv
+	PermissionSrv   permissionPort.PermissionSrv
 	MdwSrvTmpl      *middlewares.MdwSrvTmpl
 	DashboardLayout DashboardLayout
 	Roles           *rolesHandler.Handler
@@ -26,6 +28,7 @@ type Handler struct {
 func NewHandler(
 	userSrv userPort.UserSrv,
 	roleSrv rolePort.RoleSrv,
+	permissionSrv permissionPort.PermissionSrv,
 	apiBaseURL string,
 	mdwSrvTmpl *middlewares.MdwSrvTmpl,
 	dashboardLayout DashboardLayout,
@@ -33,9 +36,10 @@ func NewHandler(
 	return &Handler{
 		UserSrv:         userSrv,
 		RoleSrv:         roleSrv,
+		PermissionSrv:   permissionSrv,
 		MdwSrvTmpl:      mdwSrvTmpl,
 		DashboardLayout: dashboardLayout,
-		Roles:           rolesHandler.NewRolesTmplHandler(roleSrv, apiBaseURL, mdwSrvTmpl),
+		Roles:           rolesHandler.NewRolesTmplHandler(roleSrv, permissionSrv, apiBaseURL, mdwSrvTmpl),
 	}
 }
 
@@ -52,6 +56,9 @@ func (h *Handler) RegisterRoutes(templateV1 *http.ServeMux) {
 	))
 	templateV1.Handle("POST /goep-admin/users/{userID}/roles", h.MdwSrvTmpl.Authenticate(
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PAdminManage), http.HandlerFunc(h.SetUserRoles)),
+	))
+	templateV1.Handle("POST /goep-admin/roles/{roleID}/permissions", h.MdwSrvTmpl.Authenticate(
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PAdminManage), http.HandlerFunc(h.SetRolePermissions)),
 	))
 	templateV1.Handle("/goep-admin/roles-permissions", h.MdwSrvTmpl.Authenticate(
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewRolesPermissions), http.HandlerFunc(h.RolesPermissionsPage)),

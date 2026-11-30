@@ -1,10 +1,10 @@
 package handler
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/claim"
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 	identityPages "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/pages"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
 	sharedC "github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/core"
@@ -26,7 +26,7 @@ func (h *Handler) RolesPermissionsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	roles, err := h.RoleSrv.GetAll(context.Background())
+	roles, err := h.RoleSrv.GetAll(r.Context())
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
@@ -35,5 +35,13 @@ func (h *Handler) RolesPermissionsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.renderDashboard(w, r, claims, "roles-permissions", identityPages.RolesPermissionsContent(roles))
+	permissions, err := h.PermissionSrv.GetAll(r.Context())
+	if err != nil {
+		sse := datastar.NewSSE(w, r)
+		sse.MarshalAndPatchSignals(map[string]any{"error": sharedC.UiErrorResp(err)})
+		return
+	}
+	groups := components.GroupPermissions(permissions)
+	saved := r.URL.Query().Get("saved") == "1"
+	h.renderDashboard(w, r, claims, "roles-permissions", identityPages.RolesPermissionsContent(roles, groups, saved))
 }

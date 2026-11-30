@@ -4,7 +4,7 @@ import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
 )
 
-templ RoleList(roles []*domain.Role) {
+templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup) {
 	<div id="role-list" class="w-full">
 		<div class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
 			<div class="overflow-x-auto">
@@ -32,6 +32,11 @@ templ RoleList(roles []*domain.Role) {
 					</tbody>
 				</table>
 			</div>
+		</div>
+		<div id="role-permission-dialogs">
+			for _, role := range roles {
+				@RolePermissionAssignmentDialog(role, permissionGroups)
+			}
 		</div>
 	</div>
 }
