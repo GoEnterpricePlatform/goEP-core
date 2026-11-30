@@ -3,6 +3,8 @@ package domain
 
 import "time"
 
+const PCalendarView = "calendar.view"
+
 // Calendar represents one independent calendar configuration.
 type Calendar struct {
 	ID          string

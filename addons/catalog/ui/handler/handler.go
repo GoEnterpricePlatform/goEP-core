@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	moduleDomain "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/domain"
 	paddlePort "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/plans-paddle/port"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/ui/navigation"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/ui/pages"
@@ -27,16 +28,22 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	if mux == nil {
 		return
 	}
-	view := h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission("view.catalog", http.HandlerFunc(h.render)))
-	mux.Handle("GET /goep-admin/modules/catalog", view)
-	mux.Handle("GET /catalog/paddle-plans/new", view)
-	mux.Handle("GET /catalog/paddle-plans/{id}/edit", view)
+	moduleView := h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(moduleDomain.PCatalogView, http.HandlerFunc(h.render)))
+	protectView := func(permission string) http.Handler {
+		return h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(permission, http.HandlerFunc(h.render)))
+	}
+	mux.Handle("GET /goep-admin/modules/catalog", moduleView)
+	mux.Handle("GET /catalog/variations", protectView(moduleDomain.PCatalogViewVariations))
+	mux.Handle("GET /catalog/paddle-plans", protectView(moduleDomain.PCatalogViewPaddlePlans))
+	mux.Handle("GET /catalog/paddle-plans/new", protectView(moduleDomain.PCatalogViewPaddlePlans))
+	mux.Handle("GET /catalog/paddle-plans/{id}/edit", protectView(moduleDomain.PCatalogViewPaddlePlans))
+	mux.Handle("GET /catalog/polar-plans", protectView(moduleDomain.PCatalogViewPolarPlans))
 	mux.HandleFunc("GET /catalog", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/catalog/", http.StatusPermanentRedirect)
 	})
-	mux.Handle("GET /catalog/", view)
+	mux.Handle("GET /catalog/", protectView(moduleDomain.PCatalogViewGeneral))
 	protectAction := func(handler http.HandlerFunc) http.Handler {
-		return h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission("view.catalog", handler))
+		return h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(moduleDomain.PCatalogView, handler))
 	}
 	mux.Handle("POST /catalog/variations", protectAction(h.CreateVariation))
 	mux.Handle("PUT /catalog/variations/{id}", protectAction(h.UpdateVariation))

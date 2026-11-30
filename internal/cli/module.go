@@ -449,6 +449,7 @@ func permissionInitializerTemplate(name string) string {
 import (
 	"context"
 
+	moduleDomain "github.com/GoEnterpricePlatform/goEP-core/addons/%s/domain"
 	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	permissionPort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/port"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/modules"
@@ -459,9 +460,9 @@ func Register(services *modules.Services) error {
 	if err != nil {
 		return err
 	}
-	return permissionService.RegisterPermission(context.Background(), permissionDomain.PermissionName(%q), permissionDomain.PermissionTypeView)
+	return permissionService.RegisterPermission(context.Background(), permissionDomain.PermissionName(moduleDomain.PView), permissionDomain.PermissionTypeView)
 }
-`, "view."+name)
+`, name)
 }
 
 func uiHandlerTemplate(name, uiType, uiLayout string) string {
@@ -472,6 +473,7 @@ import (
 	"net/http"
 	"strings"
 
+	__MODULE_DOMAIN_IMPORT__
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/%s/ui/pages"
 	__MODULE_NAVIGATION_IMPORT__
@@ -490,11 +492,11 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	if mux == nil {
 		return
 	}
-	mux.Handle("GET /goep-admin/modules/%s", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(%q, http.HandlerFunc(h.render))))
+	mux.Handle("GET /goep-admin/modules/%s", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(%s, http.HandlerFunc(h.render))))
 	mux.HandleFunc("GET /%s", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/%s/", http.StatusPermanentRedirect)
 	})
-	mux.Handle("GET /%s/", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(%q, http.HandlerFunc(h.render))))
+	mux.Handle("GET /%s/", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(%s, http.HandlerFunc(h.render))))
 }
 
 func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
@@ -542,7 +544,8 @@ func modulePage(path string) (string, string) {
 	title := strings.ReplaceAll(strings.ReplaceAll(page, "-", " "), "/", " / ")
 	return page, strings.Title(title)
 }
-`, name, name, "view."+name, name, name, name, "view."+name, uiType, uiLayout, identifier, identifier, uiLayout, identifier, identifier, name, strings.Title(strings.ReplaceAll(name, "-", " ")), name, strings.Title(strings.ReplaceAll(name, "-", " ")), strings.Title(strings.ReplaceAll(name, "-", " ")))
+	`, name, name, "moduleDomain.PView", name, name, name, "moduleDomain.PView", uiType, uiLayout, identifier, identifier, uiLayout, identifier, identifier, name, strings.Title(strings.ReplaceAll(name, "-", " ")), name, strings.Title(strings.ReplaceAll(name, "-", " ")), strings.Title(strings.ReplaceAll(name, "-", " ")))
+	generated = strings.ReplaceAll(generated, "__MODULE_DOMAIN_IMPORT__", fmt.Sprintf("moduleDomain %q", modulePath+"/addons/"+name+"/domain"))
 	if uiType == "dashboard" {
 		generated = strings.ReplaceAll(generated, "__MODULE_NAVIGATION_IMPORT__", fmt.Sprintf("moduleNavigation %q", modulePath+"/addons/"+name+"/ui/navigation"))
 		generated = strings.ReplaceAll(generated, "__MODULE_MENU__", "moduleNavigation.AdminMenu")
@@ -688,7 +691,9 @@ templ %sPage() {
 func domainTemplate(name string) string {
 	return fmt.Sprintf(`// Package domain contains the business types and rules for the %s module.
 package domain
-`, strings.ReplaceAll(name, "-", " "))
+
+const PView = %q
+`, strings.ReplaceAll(name, "-", " "), name+".view")
 }
 
 func assetsManifestTemplate() string {

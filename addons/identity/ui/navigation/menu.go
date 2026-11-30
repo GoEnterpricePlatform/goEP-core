@@ -1,6 +1,9 @@
 package navigation
 
-import sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modules/navigation"
+import (
+	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
+	sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modules/navigation"
+)
 
 // AdminMenu contains the sections owned by Identity's admin UI.
 var AdminMenu = []sharedNavigation.Item{
@@ -8,24 +11,24 @@ var AdminMenu = []sharedNavigation.Item{
 		Title:      "General",
 		Href:       "/v1/goep-admin/general",
 		ActivePage: "general",
-		Permission: "VIEW_GENERAL",
+		Permission: string(permissionDomain.PIdentityViewGeneral),
 	},
 	{
 		Title:      "Users",
 		Href:       "/v1/goep-admin/users",
 		ActivePage: "users",
-		Permission: "VIEW_USERS",
+		Permission: string(permissionDomain.PIdentityViewUsers),
 	},
 	{
 		Title:      "Roles and permissions",
 		Href:       "/v1/goep-admin/roles-permissions",
 		ActivePage: "roles-permissions",
-		Permission: "VIEW_ROLES_PERMISSIONS",
+		Permission: string(permissionDomain.PIdentityViewRolesPermissions),
 	},
 	{
 		Title:      "Settings",
 		Href:       "/v1/goep-admin/settings",
 		ActivePage: "settings",
-		Permission: "VIEW_SETTINGS",
+		Permission: string(permissionDomain.PIdentityViewSettings),
 	},
 }

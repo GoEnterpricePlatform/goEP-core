@@ -17,7 +17,7 @@ addons/reports/
 │   └── backend_module.go         # Obligatorio: adaptador de registro e inicio
 ├── initializer/
 │   └── permissions/
-│       └── permissions.go        # Obligatorio: registra view.<nombre> en Identity
+│       └── permissions.go        # Obligatorio: registra <nombre>.view en Identity
 ├── static/                       # Lo crea el CLI; assets opcionales de Web App
 │   ├── assets.json               # Puntos de entrada TS/CSS
 │   ├── src/ts/
@@ -104,17 +104,17 @@ func NewReportsModule(cfg ModuleConfig) (*Module, error) {
 }
 ```
 
-Este esqueleto no implementa almacenamiento ni rutas. Si Reports no usa Mongo, elimina `DB`; la dependencia `identity` se mantiene para registrar `view.reports`, aunque sus otros handlers no necesiten autenticación. Compara la implementación completa de [Posts](../addons/posts/config/module_config.go) antes de copiar patrones de Mongo o handlers.
+Este esqueleto no implementa almacenamiento ni rutas. Si Reports no usa Mongo, elimina `DB`; la dependencia `identity` se mantiene para registrar `reports.view`, aunque sus otros handlers no necesiten autenticación. Compara la implementación completa de [Posts](../addons/posts/config/module_config.go) antes de copiar patrones de Mongo o handlers.
 
 Las rutas se registran durante la construcción usando `cfg.APIv1`. Si el módulo necesita autenticación, sus handlers deben recibir `cfg.Deps.AuthApiMdw`, igual que [el handler de Posts](../addons/posts/handler/handler.go). El runtime entrega el mux público cuando el módulo está habilitado y un mux aislado cuando está deshabilitado.
 
 ## Registro del permiso de vista
 
-El CLI genera `initializer/permissions/permissions.go` y registra su función como inicializador de permisos. Después de iniciar los módulos backend, el runtime ejecuta esos inicializadores mediante el servicio publicado por Identity. El archivo registra `view.<nombre-del-módulo>` con tipo `VIEW`; por ejemplo, `sales-reports` registra `view.sales-reports`. Identity crea el permiso si aún no existe y lo asigna al rol `ROLE_SYSTEM_ADMIN`, así que el alta es idempotente. El permiso se registra aunque el módulo no se cargue por incompatibilidad con el proveedor de base de datos. Las rutas de UI que genera el CLI requieren autenticación y ese permiso.
+El CLI define `PView` en el paquete `domain` del módulo y lo registra desde `initializer/permissions/permissions.go`. Después de iniciar los módulos backend, el runtime ejecuta esos inicializadores mediante el servicio publicado por Identity. El archivo registra `<nombre-del-módulo>.view` con tipo `VIEW`; por ejemplo, `sales-reports` registra `sales-reports.view`. Identity crea el permiso si aún no existe y lo asigna al rol `ROLE_SYSTEM_ADMIN`, así que el alta es idempotente. El permiso se registra aunque el módulo no se cargue por incompatibilidad con el proveedor de base de datos. Las rutas de UI que genera el CLI requieren autenticación y ese permiso.
 
-El módulo existente Billing aplica el mismo patrón y registra `view.billing` en `addons/billing/initializer/permissions/`.
+El módulo existente Billing aplica el mismo patrón y registra `billing.view` en `addons/billing/initializer/permissions/`.
 
-Si agregas otras rutas de vista, protégelas con `MdwSrvTmpl.RequirePermission` y el permiso `view.<nombre-del-módulo>`.
+Si agregas otras rutas de vista, protégelas con `MdwSrvTmpl.RequirePermission` y el permiso `<nombre-del-módulo>.view`.
 
 ## 4. Agregar contratos si otro módulo consume Reports
 

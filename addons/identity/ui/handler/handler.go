@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	rolesHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/roles/handler"
 	sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modules/navigation"
@@ -37,16 +38,16 @@ func NewHandler(
 // RegisterRoutes attaches Identity's dashboard pages and role actions to the web template mux.
 func (h *Handler) RegisterRoutes(templateV1 *http.ServeMux) {
 	templateV1.Handle("/goep-admin/general", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission("view.general", http.HandlerFunc(h.GeneralPage)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewGeneral), http.HandlerFunc(h.GeneralPage)),
 	))
 	templateV1.Handle("/goep-admin/users", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission("view.users", http.HandlerFunc(h.UsersPage)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewUsers), http.HandlerFunc(h.UsersPage)),
 	))
 	templateV1.Handle("/goep-admin/roles-permissions", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission("view.roles.permissions", http.HandlerFunc(h.RolesPermissionsPage)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewRolesPermissions), http.HandlerFunc(h.RolesPermissionsPage)),
 	))
 	templateV1.Handle("/goep-admin/settings", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission("view.settings", http.HandlerFunc(h.SettingsPage)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewSettings), http.HandlerFunc(h.SettingsPage)),
 	))
 
 	h.Roles.RegisterRoutes(nil, templateV1)

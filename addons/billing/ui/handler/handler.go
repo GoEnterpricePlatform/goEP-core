@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	moduleDomain "github.com/GoEnterpricePlatform/goEP-core/addons/billing/domain"
 	moduleNavigation "github.com/GoEnterpricePlatform/goEP-core/addons/billing/ui/navigation"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/billing/ui/pages"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
@@ -22,11 +23,11 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	if mux == nil {
 		return
 	}
-	mux.Handle("GET /goep-admin/modules/billing", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission("view.billing", http.HandlerFunc(h.render))))
+	mux.Handle("GET /goep-admin/modules/billing", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(moduleDomain.PBillingView, http.HandlerFunc(h.render))))
 	mux.HandleFunc("GET /billing", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/billing/", http.StatusPermanentRedirect)
 	})
-	mux.Handle("GET /billing/", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission("view.billing", http.HandlerFunc(h.render))))
+	mux.Handle("GET /billing/", h.MdwSrvTmpl.Authenticate(h.MdwSrvTmpl.RequirePermission(moduleDomain.PBillingView, http.HandlerFunc(h.render))))
 }
 
 func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
