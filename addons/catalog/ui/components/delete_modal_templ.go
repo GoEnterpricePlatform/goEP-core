@@ -9,6 +9,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 func DeleteVariationModal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -43,12 +45,12 @@ func DeleteVariationModal() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ConfirmContent(
-				"Delete variation",
-				"Are you sure you want to delete this variation? Delete its options first. This action cannot be undone.",
-				"Delete",
-				"Cancel",
+				i18n.T(ctx, "catalog.variations.delete_title"),
+				i18n.T(ctx, "catalog.variations.delete_confirm"),
+				i18n.T(ctx, "catalog.common.delete"),
+				i18n.T(ctx, "catalog.common.cancel"),
 				"bg-black",
-				"Deleting...",
+				i18n.T(ctx, "catalog.common.deleting"),
 				`$error = ''; $is_loading = true; @delete('/v1/catalog/variations/' + $variation_form.id);`,
 				`$modal.domain = ''; $modal.action = ''; $variation_form.id = ''; $variation_form.name = ''; $error = ''; $is_loading = false;`,
 			).Render(ctx, templ_7745c5c3_Buffer)
@@ -99,12 +101,12 @@ func DeleteOptionModal() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ConfirmContent(
-				"Delete option",
-				"Are you sure you want to delete this option? This action cannot be undone.",
-				"Delete",
-				"Cancel",
+				i18n.T(ctx, "catalog.options.delete_title"),
+				i18n.T(ctx, "catalog.options.delete_confirm"),
+				i18n.T(ctx, "catalog.common.delete"),
+				i18n.T(ctx, "catalog.common.cancel"),
 				"bg-black",
-				"Deleting...",
+				i18n.T(ctx, "catalog.common.deleting"),
 				`$error = ''; $is_loading = true; @delete('/v1/catalog/variations/' + $option_form.variation_id + '/options/' + $option_form.id);`,
 				`$modal.domain = ''; $modal.action = ''; $option_form.id = ''; $option_form.label = ''; $option_form.value = ''; $error = ''; $is_loading = false;`,
 			).Render(ctx, templ_7745c5c3_Buffer)
@@ -158,7 +160,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 47, Col: 10}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 49, Col: 10}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
@@ -171,7 +173,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(description)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 51, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 53, Col: 16}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -184,7 +186,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(cancelAction)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 67, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 69, Col: 32}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 		if templ_7745c5c3_Err != nil {
@@ -197,7 +199,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(cancelLabel)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 69, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 71, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
@@ -233,7 +235,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(confirmAction)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 79, Col: 33}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 81, Col: 33}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -246,7 +248,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(loadingMessage)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 87, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 89, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
@@ -259,7 +261,7 @@ func ConfirmContent(
 		var templ_7745c5c3_Var14 string
 		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(confirmLabel)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 91, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/catalog/ui/components/delete_modal.templ`, Line: 93, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 		if templ_7745c5c3_Err != nil {

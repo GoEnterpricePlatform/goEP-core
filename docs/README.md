@@ -16,6 +16,8 @@ Para entender el runner y el flujo de ejecución por módulo, consulta
 Para elegir entre TypeScript, handlers Go y señales Datastar al implementar la UI,
 consulta [UI: criterios para elegir la capa de interacción](ui-guidelines.md).
 
+Para traducir la UI Go por módulo, consulta [Internacionalización](internationalization.md).
+
 ## CLI del repositorio
 
 Desde la raíz del repositorio, ejecuta el CLI sin argumentos para abrir el menú
@@ -36,11 +38,13 @@ Desde la raíz del repositorio, ejecuta el CLI e indica el nombre del módulo en
 go run ./cmd/goep create-module invoices
 ```
 
-También puedes definir el resumen que quedará en el manifiesto:
+Para omitir las preguntas de idioma, pasa el nombre visible y la descripción en ambos idiomas:
 
 ```powershell
-go run ./cmd/goep create-module --summary "Sales reports" --ui dashboard --ui-layout replace sales-reports
+go run ./cmd/goep create-module --name-en "Sales reports" --name-es "Informes de ventas" --summary-en "Sales reports module" --summary-es "Módulo de informes de ventas" --ui dashboard --ui-layout replace sales-reports
 ```
+
+El CLI también pregunta esos cuatro textos cuando omites las opciones.
 
 El comando pregunta qué base de datos, qué tipo de interfaz y si se debe mostrar la barra `GOEP CORE`. `--ui` acepta `simple` o `dashboard`; dashboard siempre usa el sidebar de GoEP. `--ui-layout` acepta `topbar` (incluye la barra `GOEP CORE`) o `replace` (la oculta). Si omites `--ui-layout`, el CLI selecciona `replace`. Las tarjetas abren la UI generada en `/v1/<nombre>/`.
 

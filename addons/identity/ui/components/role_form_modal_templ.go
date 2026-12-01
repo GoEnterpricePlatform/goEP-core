@@ -8,6 +8,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 func RoleFormModal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -41,7 +43,137 @@ func RoleFormModal() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full rounded-xl bg-white p-7 shadow-[0_20px_50px_rgba(0,0,0,0.25)]\"><h2 class=\"mb-2 text-[22px] font-semibold text-zinc-900\"><span data-show=\"$role_form.id == ''\">Create role</span> <span data-show=\"$role_form.id != ''\">Edit role</span></h2><p class=\"mb-6 text-sm text-zinc-500\"><span data-show=\"$role_form.id == ''\">Create a new role for your application.</span> <span data-show=\"$role_form.id != ''\">Update the selected role.</span></p><div class=\"mb-5\"><label class=\"mb-1.5 block text-sm font-medium text-zinc-700\">Name</label> <input type=\"text\" class=\"block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black\" data-bind:role_form.name placeholder=\"Enter role name\" data-attr=\"$is_loading\"></div><div data-show=\"$error != ''\" style=\"display: none;\" class=\"mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700\"><span data-text=\"$error\"></span></div><div class=\"flex justify-end gap-2.5\"><button type=\"button\" class=\"rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:border-black hover:bg-zinc-50\" data-attr=\"$is_loading\" data-on:click=\"\r\n\t\t\t\t\t\t$modal.domain = '';\r\n\t\t\t\t\t\t$modal.action = '';\r\n\r\n\t\t\t\t\t\t$role_form.id = '';\r\n\t\t\t\t\t\t$role_form.name = '';\r\n\r\n\t\t\t\t\t\t$error = '';\r\n\t\t\t\t\t\">Cancel</button> <button type=\"button\" class=\"rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800\" data-attr:disabled=\"$is_loading\" data-on:click=\"\r\n\t\t\t\t\t\t$error = '';\r\n\t\t\t\t\t\t$is_loading = true;\r\n\t\t\t\t\t\t$role_form.id == ''\r\n\t\t\t\t\t\t\t? @post('/v1/roles')\r\n\t\t\t\t\t\t\t: @put('/v1/roles/' + $role_form.id)\r\n\t\t\t\t\t\"><span data-show=\"$is_loading\" style=\"display: none;\" class=\"flex items-center gap-2\"><span class=\"h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent\"></span> <span>Saving...</span></span> <span data-show=\"!$is_loading && $role_form.id == ''\">Create</span> <span data-show=\"!$is_loading && $role_form.id != ''\" style=\"display: none;\">Update</span></button></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full rounded-xl bg-white p-7 shadow-[0_20px_50px_rgba(0,0,0,0.25)]\"><h2 class=\"mb-2 text-[22px] font-semibold text-zinc-900\"><span data-show=\"$role_form.id == ''\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.create_role"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 20, Col: 48}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span> <span data-show=\"$role_form.id != ''\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.edit_role"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 26, Col: 46}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</span></h2><p class=\"mb-6 text-sm text-zinc-500\"><span data-show=\"$role_form.id == ''\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.create_role_description"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 36, Col: 60}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</span> <span data-show=\"$role_form.id != ''\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var6 string
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.edit_role_description"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 42, Col: 58}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></p><div class=\"mb-5\"><label class=\"mb-1.5 block text-sm font-medium text-zinc-700\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.name"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 52, Col: 41}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</label> <input type=\"text\" class=\"block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black\" data-bind:role_form.name placeholder=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var8 string
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "identity.roles.name_placeholder"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 59, Col: 65}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" data-attr=\"$is_loading\"></div><div data-show=\"$error != ''\" style=\"display: none;\" class=\"mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700\"><span data-text=\"$error\"></span></div><div class=\"flex justify-end gap-2.5\"><button type=\"button\" class=\"rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:border-black hover:bg-zinc-50\" data-attr=\"$is_loading\" data-on:click=\"\r\n\t\t\t\t\t\t$modal.domain = '';\r\n\t\t\t\t\t\t$modal.action = '';\r\n\r\n\t\t\t\t\t\t$role_form.id = '';\r\n\t\t\t\t\t\t$role_form.name = '';\r\n\r\n\t\t\t\t\t\t$error = '';\r\n\t\t\t\t\t\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var9 string
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.common.cancel"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 89, Col: 44}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</button> <button type=\"button\" class=\"rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800\" data-attr:disabled=\"$is_loading\" data-on:click=\"\r\n\t\t\t\t\t\t$error = '';\r\n\t\t\t\t\t\t$is_loading = true;\r\n\t\t\t\t\t\t$role_form.id == ''\r\n\t\t\t\t\t\t\t? @post('/v1/roles')\r\n\t\t\t\t\t\t\t: @put('/v1/roles/' + $role_form.id)\r\n\t\t\t\t\t\"><span data-show=\"$is_loading\" style=\"display: none;\" class=\"flex items-center gap-2\"><span class=\"h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent\"></span> <span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var10 string
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.common.saving"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 112, Col: 51}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span></span> <span data-show=\"!$is_loading && $role_form.id == ''\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var11 string
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.create"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 118, Col: 44}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span> <span data-show=\"!$is_loading && $role_form.id != ''\" style=\"display: none;\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "identity.roles.update"))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `addons/identity/ui/components/role_form_modal.templ`, Line: 125, Col: 44}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></button></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

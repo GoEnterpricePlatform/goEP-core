@@ -11,9 +11,9 @@ func DashboardContent(activePage string) templ.Component {
 	case "variations":
 		return CatalogVariationsContent(nil, "")
 	case "paddle-plans":
-		return CatalogPlaceholderContent("Paddle plans")
+		return CatalogPlaceholderContent("catalog.paddle.title")
 	case "polar-plans":
-		return CatalogPlaceholderContent("Polar plans")
+		return CatalogPlaceholderContent("catalog.polar.title")
 	default:
 		return CatalogGeneralContent()
 	}

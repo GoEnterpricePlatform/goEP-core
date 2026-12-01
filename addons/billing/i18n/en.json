@@ -1,0 +1,17 @@
+{
+  "module.billing.name": {"other": "Billing"},
+  "module.billing.summary": {"other": "Billing customers, subscriptions, payments, and transactions"},
+  "billing.module_name": {"other": "Billing"},
+  "billing.nav.overview": {"other": "Overview"},
+  "billing.nav.example_group": {"other": "Example group"},
+  "billing.nav.example_child": {"other": "Example child"},
+  "billing.overview.title": {"other": "Overview"},
+  "billing.overview.description": {"other": "Your billing dashboard is ready."},
+  "billing.overview.status": {"other": "Status"},
+  "billing.overview.ready": {"other": "Ready"},
+  "billing.overview.module": {"other": "Module"},
+  "billing.example_group.title": {"other": "Example group"},
+  "billing.example_group.description": {"other": "Add the content for this dashboard section here."},
+  "billing.example_child.title": {"other": "Example child"},
+  "billing.example_child.description": {"other": "Add the content for this dashboard page here."}
+}

@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup) {
@@ -12,15 +13,15 @@ templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup) {
 					<thead class="border-b border-zinc-200 bg-zinc-50">
 						<tr>
 							<th class="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-								ID
+								{ i18n.T(ctx, "identity.roles.id") }
 							</th>
 
 							<th class="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-								Nombre
+								{ i18n.T(ctx, "identity.roles.name") }
 							</th>
 
 							<th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">
-								Acciones
+								{ i18n.T(ctx, "identity.roles.actions") }
 							</th>
 						</tr>
 					</thead>

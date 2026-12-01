@@ -2,17 +2,18 @@ package layouts
 
 import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+	sharedi18n "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ BaseLayout(activePage string, content templ.Component) {
 	<!DOCTYPE html>
-	<html lang="en">
+	<html lang={ sharedi18n.Locale(ctx) }>
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<link rel="icon" type="image/x-icon" href={ resources.StaticPath("assets/favicon.ico") }/>
 			
-			<title>Mi app</title>
+			<title>{ sharedi18n.T(ctx, "common.app_title") }</title>
 			<script defer type="module" src={ resources.StaticPath("js/libs/datastar/datastar.js") }></script>
 			<link href={ resources.StaticPath("css/app.css") } rel="stylesheet" type="text/css"/>
 

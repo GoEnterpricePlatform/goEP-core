@@ -1,23 +1,25 @@
 package pages
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/plans-paddle/domain"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/ui/components"
 	variationDomain "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/variations/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ CatalogPaddlePlanFormPage(plan *domain.PaddlePlan, variations []*variationDomain.Variation, loadError string) {
 	<div data-signals={ paddlePlanInitialSignals(plan) }>
 		<section class="w-full">
-			<p class="mb-2 text-sm text-zinc-500"><a href="/v1/catalog/" class="hover:text-black">Catalog</a> / <a href="/v1/catalog/paddle-plans" class="hover:text-black">Paddle plans</a> / <span data-show="$plan_form.id == ''">New plan</span><span data-show="$plan_form.id != ''" style="display:none">Edit plan</span></p>
-			<div class="mb-6"><h1 class="text-2xl font-bold tracking-tight text-black"><span data-show="$plan_form.id == ''">Create Paddle plan</span><span data-show="$plan_form.id != ''" style="display:none">Edit Paddle plan</span></h1><p class="mt-1.5 text-sm text-zinc-500">Configure the Paddle product, variants and plan items.</p></div>
+			<p class="mb-2 text-sm text-zinc-500"><a href="/v1/catalog/" class="hover:text-black">{ i18n.T(ctx, "catalog.general.title") }</a> / <a href="/v1/catalog/paddle-plans" class="hover:text-black">{ i18n.T(ctx, "catalog.paddle.title") }</a> / <span data-show="$plan_form.id == ''">{ i18n.T(ctx, "catalog.paddle.new_plan") }</span><span data-show="$plan_form.id != ''" style="display:none">{ i18n.T(ctx, "catalog.paddle.edit_plan") }</span></p>
+			<div class="mb-6"><h1 class="text-2xl font-bold tracking-tight text-black"><span data-show="$plan_form.id == ''">{ i18n.T(ctx, "catalog.paddle.create_title") }</span><span data-show="$plan_form.id != ''" style="display:none">{ i18n.T(ctx, "catalog.paddle.edit_title") }</span></h1><p class="mt-1.5 text-sm text-zinc-500">{ i18n.T(ctx, "catalog.paddle.configure_description") }</p></div>
 			if loadError != "" {
 				<div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{ loadError }</div>
 			}
-			@components.PaddlePlanForm(variations, paddlePlanItemViews(plan, variations))
+			@components.PaddlePlanForm(variations, paddlePlanItemViews(ctx, plan, variations))
 		</section>
 	</div>
 }
@@ -56,9 +58,9 @@ func paddlePlanInitialSignals(plan *domain.PaddlePlan) string {
 	return string(data)
 }
 
-func paddlePlanItemViews(plan *domain.PaddlePlan, variations []*variationDomain.Variation) []components.PlanItemForm {
+func paddlePlanItemViews(ctx context.Context, plan *domain.PaddlePlan, variations []*variationDomain.Variation) []components.PlanItemForm {
 	if plan == nil || len(plan.Items) == 0 {
-		return []components.PlanItemForm{{Combination: "Single plan", Features: []string{""}}}
+		return []components.PlanItemForm{{Combination: i18n.T(ctx, "catalog.paddle.single_plan"), Features: []string{""}}}
 	}
 	labels := map[string]string{}
 	for _, variation := range variations {
@@ -74,7 +76,7 @@ func paddlePlanItemViews(plan *domain.PaddlePlan, variations []*variationDomain.
 				parts = append(parts, label)
 			}
 		}
-		label := "Single plan"
+		label := i18n.T(ctx, "catalog.paddle.single_plan")
 		if len(parts) > 0 {
 			label = strings.Join(parts, " / ")
 		}

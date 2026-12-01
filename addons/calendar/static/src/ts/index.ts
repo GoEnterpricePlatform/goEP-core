@@ -1,15 +1,25 @@
 const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[data-calendar-dialog]");
+const uiLocale = document.documentElement.lang === "es" ? "es-PE" : "en-US";
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const displayTimeZoneKey = "goep.calendar.display-time-zone";
 const calendarURL = new URL(window.location.href);
 let savedDisplayTimeZone = "";
 try {
   savedDisplayTimeZone = localStorage.getItem(displayTimeZoneKey) ?? "";
-  if (savedDisplayTimeZone) new Intl.DateTimeFormat("en", { timeZone: savedDisplayTimeZone });
+  if (savedDisplayTimeZone) new Intl.DateTimeFormat(uiLocale, { timeZone: savedDisplayTimeZone });
 } catch {
   savedDisplayTimeZone = "";
 }
 const calendarTimeZone = savedDisplayTimeZone || calendarURL.searchParams.get("tz") || browserTimeZone;
+const timeZoneOption = (timeZone: string) => {
+  if (timeZone === "UTC") return new Option("UTC", timeZone);
+  const city = timeZone.split("/").pop()?.replace(/_/g, " ") || timeZone;
+  const zoneName = new Intl.DateTimeFormat(uiLocale, {
+    timeZone,
+    timeZoneName: "long",
+  }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value;
+  return new Option(zoneName ? city + " (" + zoneName + ")" : city, timeZone);
+};
 if (calendarURL.searchParams.get("tz") !== calendarTimeZone) {
   calendarURL.searchParams.set("tz", calendarTimeZone);
   window.location.replace(calendarURL.toString());
@@ -21,7 +31,7 @@ const supportedTimeZones = typeof Intl.supportedValuesOf === "function"
 const allTimeZones = [...new Set(["UTC", ...supportedTimeZones, browserTimeZone, calendarTimeZone])].sort();
 const displayTimeZoneSelect = document.querySelector<HTMLSelectElement>("[data-calendar-display-timezone]");
 if (displayTimeZoneSelect) {
-  displayTimeZoneSelect.replaceChildren(...allTimeZones.map((timeZone) => new Option(timeZone, timeZone)));
+  displayTimeZoneSelect.replaceChildren(...allTimeZones.map(timeZoneOption));
   displayTimeZoneSelect.value = calendarTimeZone;
   displayTimeZoneSelect.addEventListener("change", () => {
     const url = new URL(window.location.href);
@@ -157,7 +167,7 @@ if (form) {
     endDate.min = startDate.value;
     const startValue = `${startDate.value}T${allDay?.checked ? "00:00" : startTime?.value ?? "00:00"}`;
     const endValue = `${endDate.value}T${allDay?.checked ? "23:59" : endTime?.value ?? "00:00"}`;
-    endDate.setCustomValidity(endValue <= startValue ? "La fecha y hora final debe ser posterior al inicio." : "");
+    endDate.setCustomValidity(endValue <= startValue ? form.dataset.dateRangeError ?? "" : "");
   };
   [startDate, endDate, startTime, endTime].forEach((input) => input?.addEventListener("input", validateDateRange));
   allDay?.addEventListener("change", validateDateRange);
@@ -178,7 +188,7 @@ if (form) {
   if (timeZoneSelect) {
     const savedTimeZone = timeZoneSelect.value;
     const timeZones = [...new Set([...allTimeZones, savedTimeZone].filter(Boolean))].sort();
-    timeZoneSelect.replaceChildren(...timeZones.map((timeZone) => new Option(timeZone, timeZone)));
+    timeZoneSelect.replaceChildren(...timeZones.map(timeZoneOption));
     timeZoneSelect.value = savedTimeZone || browserTimeZone;
 
     let previousTimeZone = timeZoneSelect.value;
@@ -248,12 +258,12 @@ if (form) {
         const endInstant = localTimeToInstant(endDate.value, endTime.value, previousTimeZone);
         if (startInstant === null || endInstant === null) {
           timeZoneSelect.value = previousTimeZone;
-          timeZoneSelect.setCustomValidity("Confirma mantener la zona anterior o corrige las horas antes de guardar.");
+          timeZoneSelect.setCustomValidity(timeZoneSelect.dataset.timezoneInvalidMessage ?? "");
           if (timeZoneConversionError) {
             timeZoneConversionError.hidden = false;
           }
           if (timeZoneConversionMessage) {
-            timeZoneConversionMessage.textContent = "No se pudo convertir esta hora por un cambio horario de la zona. Ajusta las horas y vuelve a intentarlo, o confirma que quieres mantener la zona anterior.";
+            timeZoneConversionMessage.textContent = timeZoneConversionError?.dataset.timezoneConversionMessageText ?? "";
           }
           return;
         }
@@ -279,7 +289,7 @@ if (form) {
       event.preventDefault();
       const first = weekdayBoxes[0];
       if (first) {
-        first.setCustomValidity("Selecciona un único día de la semana para el ordinal mensual.");
+        first.setCustomValidity(form.dataset.ordinalWeekdayError ?? "");
         first.reportValidity();
         first.addEventListener("change", () => first.setCustomValidity(""), { once: true });
       }
@@ -293,7 +303,7 @@ if (form) {
 
 for (const deleteForm of document.querySelectorAll<HTMLFormElement>("form[data-delete-event]")) {
   deleteForm.addEventListener("submit", (event) => {
-    if (!window.confirm("¿Eliminar este evento y todas sus repeticiones?")) event.preventDefault();
+    if (!window.confirm(deleteForm.dataset.confirmMessage ?? "")) event.preventDefault();
   });
 }
 

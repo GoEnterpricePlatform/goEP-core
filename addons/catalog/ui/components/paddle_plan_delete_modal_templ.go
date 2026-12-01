@@ -8,6 +8,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 func DeletePaddlePlanModal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -42,12 +44,12 @@ func DeletePaddlePlanModal() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ConfirmContent(
-				"Delete Paddle plan",
-				"Are you sure you want to delete this plan? This action cannot be undone.",
-				"Delete",
-				"Cancel",
+				i18n.T(ctx, "catalog.paddle.delete_title"),
+				i18n.T(ctx, "catalog.paddle.delete_confirm"),
+				i18n.T(ctx, "catalog.common.delete"),
+				i18n.T(ctx, "catalog.common.cancel"),
 				"bg-black",
-				"Deleting...",
+				i18n.T(ctx, "catalog.common.deleting"),
 				`$error = ''; $is_loading = true; @delete('/v1/catalog/paddle-plans/' + $plan_form.id);`,
 				`$modal.domain = ''; $modal.action = ''; $plan_form.id = ''; $error = ''; $is_loading = false;`,
 			).Render(ctx, templ_7745c5c3_Buffer)

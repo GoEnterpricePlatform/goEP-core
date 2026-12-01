@@ -1,56 +1,65 @@
 package pages
 
-import "strconv"
+import (
+	"strconv"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 templ GeneralContent(totalUsers, activeUsers, roleCount, permissionCount int, canViewUsers, canViewRoles, canViewSettings bool) {
 	<section class="w-full">
 		<div class="mb-6">
-			<h1 class="text-2xl font-bold tracking-tight text-black">General</h1>
-			<p class="mt-1.5 text-sm text-zinc-500">Administra quién puede acceder a la plataforma y qué puede hacer.</p>
+			<h1 class="text-2xl font-bold tracking-tight text-black">{ i18n.T(ctx, "identity.general.title") }</h1>
+			<p class="mt-1.5 text-sm text-zinc-500">{ i18n.T(ctx, "identity.general.description") }</p>
 		</div>
 
 		<div class="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
-			<h2 class="text-base font-semibold text-zinc-900">Bienvenido a Identity</h2>
-			<p class="mt-1.5 max-w-3xl text-sm leading-6 text-zinc-600">Desde aquí puedes revisar las cuentas, organizar el acceso con roles y mantener bajo control los permisos de cada módulo.</p>
-			<nav aria-label="Acciones de Identity" class="mt-5 flex flex-wrap gap-3">
+			<h2 class="text-base font-semibold text-zinc-900">{ i18n.T(ctx, "identity.general.welcome") }</h2>
+			<p class="mt-1.5 max-w-3xl text-sm leading-6 text-zinc-600">{ i18n.T(ctx, "identity.general.welcome_description") }</p>
+			<nav aria-label={ i18n.T(ctx, "identity.general.actions") } class="mt-5 flex flex-wrap gap-3">
 				if canViewUsers {
-					<a href="/v1/goep-admin/users" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Revisar usuarios</a>
+					<a href="/v1/goep-admin/users" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.general.review_users") }</a>
 				}
 				if canViewRoles {
-					<a href="/v1/goep-admin/roles-permissions" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Gestionar roles y permisos</a>
+					<a href="/v1/goep-admin/roles-permissions" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.general.manage_roles") }</a>
 				}
 				if canViewSettings {
-					<a href="/v1/goep-admin/settings" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Ver configuración</a>
+					<a href="/v1/goep-admin/settings" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.general.view_settings") }</a>
 				}
 			</nav>
 		</div>
 
 		<div class="mt-6">
-			<h2 class="mb-3 text-sm font-semibold text-zinc-900">Resumen de acceso</h2>
+			<h2 class="mb-3 text-sm font-semibold text-zinc-900">{ i18n.T(ctx, "identity.general.access_summary") }</h2>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<div class="rounded-xl border border-zinc-200 bg-white p-5">
-					<p class="text-sm text-zinc-500">Usuarios registrados</p>
+					<p class="text-sm text-zinc-500">{ i18n.T(ctx, "identity.general.registered_users") }</p>
 					<p class="mt-2 text-2xl font-bold tabular-nums text-zinc-900">{ strconv.Itoa(totalUsers) }</p>
 					if canViewUsers {
-						<a href="/v1/goep-admin/users" class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Ver usuarios<span aria-hidden="true" class="ml-1">→</span></a>
+						<a href="/v1/goep-admin/users" class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.general.view_users") }<span aria-hidden="true" class="ml-1">→</span></a>
 					}
 				</div>
 				<div class="rounded-xl border border-zinc-200 bg-white p-5">
-					<p class="text-sm text-zinc-500">Cuentas activas</p>
+					<p class="text-sm text-zinc-500">{ i18n.T(ctx, "identity.general.active_accounts") }</p>
 					<p class="mt-2 text-2xl font-bold tabular-nums text-zinc-900">{ strconv.Itoa(activeUsers) }</p>
-					<p class="mt-2 text-xs text-zinc-500">{ strconv.Itoa(totalUsers-activeUsers) } inactivas</p>
+					<p class="mt-2 text-xs text-zinc-500">{ strconv.Itoa(totalUsers-activeUsers) }
+						if totalUsers-activeUsers == 1 {
+							{ " " + i18n.T(ctx, "identity.general.inactive_one") }
+						} else {
+							{ " " + i18n.T(ctx, "identity.general.inactive_many") }
+						}
+					</p>
 				</div>
 				<div class="rounded-xl border border-zinc-200 bg-white p-5">
-					<p class="text-sm text-zinc-500">Roles configurados</p>
+					<p class="text-sm text-zinc-500">{ i18n.T(ctx, "identity.general.configured_roles") }</p>
 					<p class="mt-2 text-2xl font-bold tabular-nums text-zinc-900">{ strconv.Itoa(roleCount) }</p>
 					if canViewRoles {
-						<a href="/v1/goep-admin/roles-permissions" class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Ver roles y permisos<span aria-hidden="true" class="ml-1">→</span></a>
+						<a href="/v1/goep-admin/roles-permissions" class="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.general.view_roles") }<span aria-hidden="true" class="ml-1">→</span></a>
 					}
 				</div>
 				<div class="rounded-xl border border-zinc-200 bg-white p-5">
-					<p class="text-sm text-zinc-500">Permisos disponibles</p>
+					<p class="text-sm text-zinc-500">{ i18n.T(ctx, "identity.general.available_permissions") }</p>
 					<p class="mt-2 text-2xl font-bold tabular-nums text-zinc-900">{ strconv.Itoa(permissionCount) }</p>
-					<p class="mt-2 text-xs text-zinc-500">Definidos por los módulos instalados</p>
+					<p class="mt-2 text-xs text-zinc-500">{ i18n.T(ctx, "identity.general.permission_source") }</p>
 				</div>
 			</div>
 		</div>

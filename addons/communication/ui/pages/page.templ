@@ -1,15 +1,18 @@
 package pages
 
-import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+import (
+	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 // CommunicationPage is the standalone fallback page for the module's dashboard.
 templ CommunicationPage() {
 	<!DOCTYPE html>
-	<html lang="en">
+	<html lang={ i18n.Locale(ctx) }>
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<title>Communication</title>
+			<title>{ i18n.T(ctx, "communication.module_name") }</title>
 			<link href={ resources.StaticPath("css/app.css") } rel="stylesheet" type="text/css"/>
 		</head>
 		<body class="min-h-screen bg-white text-zinc-900 antialiased">

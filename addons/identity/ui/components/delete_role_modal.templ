@@ -1,5 +1,7 @@
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 templ DeleteRoleModal() {
 	@Modal(
 		"delete-role-modal",
@@ -7,12 +9,12 @@ templ DeleteRoleModal() {
 		"w-[420px]",
 	) {
 		@ModalConfirmContent(
-			"Delete role",
-			"Are you sure you want to delete this role? This action cannot be undone.",
-			"Delete",
-			"Cancel",
+			i18n.T(ctx, "identity.roles.delete_role"),
+			i18n.T(ctx, "identity.roles.delete_role_confirm"),
+			i18n.T(ctx, "identity.roles.delete"),
+			i18n.T(ctx, "identity.common.cancel"),
 			"bg-black",  
-			"Deleting...",
+			i18n.T(ctx, "identity.common.deleting"),
 			`	
 				$error = '';
 				$is_loading = true;

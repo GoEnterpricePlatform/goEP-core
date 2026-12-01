@@ -1,29 +1,31 @@
 
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 templ VariationFormModal() {
 	@Modal("catalog-variation-form-modal", "$modal.domain == 'variation' && $modal.action == 'form'") {
 		<div class="w-full max-w-md mx-auto rounded-xl bg-white p-7 shadow-[0_20px_50px_rgba(0,0,0,0.25)]">
 
 			<h2 class="mb-2 text-[22px] font-semibold text-zinc-900">
-				<span data-show="$variation_form.id == ''">Create variation</span>
-				<span data-show="$variation_form.id != ''" style="display:none">Edit variation</span>
+				<span data-show="$variation_form.id == ''">{ i18n.T(ctx, "catalog.variations.create_title") }</span>
+				<span data-show="$variation_form.id != ''" style="display:none">{ i18n.T(ctx, "catalog.variations.edit_title") }</span>
 			</h2>
 
 			<p class="mb-6 text-sm text-zinc-500">
-				Define a variation that can be used by your catalog plans.
+				{ i18n.T(ctx, "catalog.variations.form_description") }
 			</p>
 
 			<div class="mb-5">
 				<label class="mb-1.5 block text-sm font-medium text-zinc-700">
-					Name
+					{ i18n.T(ctx, "catalog.common.name") }
 				</label>
 
 				<input
 					type="text"
 					class="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black"
 					data-bind:variation_form.name
-					placeholder="e.g. Billing Cycle"
+					placeholder={ i18n.T(ctx, "catalog.variations.name_placeholder") }
 					data-attr:disabled="$is_loading"
 				/>
 			</div>
@@ -43,7 +45,7 @@ templ VariationFormModal() {
 					data-attr:disabled="$is_loading"
 					data-on:click="$modal.domain = ''; $modal.action = ''; $variation_form.id = ''; $variation_form.name = ''; $error = '';"
 				>
-					Cancel
+					{ i18n.T(ctx, "catalog.common.cancel") }
 				</button>
 
 				<button
@@ -53,13 +55,13 @@ templ VariationFormModal() {
 					data-on:click="$error = ''; $is_loading = true; $variation_form.id == '' ? @post('/v1/catalog/variations') : @put('/v1/catalog/variations/' + $variation_form.id)"
 				>
 					<span data-show="$is_loading" style="display:none">
-						Saving...
+						{ i18n.T(ctx, "catalog.common.saving") }
 					</span>
 					<span data-show="!$is_loading && $variation_form.id == ''">
-						Create
+						{ i18n.T(ctx, "catalog.common.create") }
 					</span>
 					<span data-show="!$is_loading && $variation_form.id != ''" style="display:none">
-						Update
+						{ i18n.T(ctx, "catalog.common.update") }
 					</span>
 				</button>
 			</div>

@@ -8,6 +8,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 func DeleteRoleModal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -42,12 +44,12 @@ func DeleteRoleModal() templ.Component {
 			}
 			ctx = templ.InitializeContext(ctx)
 			templ_7745c5c3_Err = ModalConfirmContent(
-				"Delete role",
-				"Are you sure you want to delete this role? This action cannot be undone.",
-				"Delete",
-				"Cancel",
+				i18n.T(ctx, "identity.roles.delete_role"),
+				i18n.T(ctx, "identity.roles.delete_role_confirm"),
+				i18n.T(ctx, "identity.roles.delete"),
+				i18n.T(ctx, "identity.common.cancel"),
 				"bg-black",
-				"Deleting...",
+				i18n.T(ctx, "identity.common.deleting"),
 				`	
 				$error = '';
 				$is_loading = true;

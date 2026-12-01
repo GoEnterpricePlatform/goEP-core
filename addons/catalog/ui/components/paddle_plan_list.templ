@@ -3,6 +3,7 @@ package components
 import (
 	"strconv"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/plans-paddle/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ PaddlePlanList(plans []*domain.PaddlePlan) {
@@ -10,19 +11,19 @@ templ PaddlePlanList(plans []*domain.PaddlePlan) {
 		<div class="overflow-x-auto">
 			<table class="w-full min-w-[760px] text-left text-sm">
 				<thead class="border-b border-zinc-200 bg-zinc-50"><tr>
-					<th class="px-5 py-3 font-semibold text-zinc-600">Plan</th><th class="px-5 py-3 font-semibold text-zinc-600">Paddle Product ID</th><th class="px-5 py-3 font-semibold text-zinc-600">Items</th><th class="px-5 py-3 font-semibold text-zinc-600">Order</th><th class="px-5 py-3 text-right font-semibold text-zinc-600">Actions</th>
+					<th class="px-5 py-3 font-semibold text-zinc-600">{ i18n.T(ctx, "catalog.paddle.plan") }</th><th class="px-5 py-3 font-semibold text-zinc-600">{ i18n.T(ctx, "catalog.paddle.product_id") }</th><th class="px-5 py-3 font-semibold text-zinc-600">{ i18n.T(ctx, "catalog.paddle.items") }</th><th class="px-5 py-3 font-semibold text-zinc-600">{ i18n.T(ctx, "catalog.paddle.order") }</th><th class="px-5 py-3 text-right font-semibold text-zinc-600">{ i18n.T(ctx, "catalog.common.actions") }</th>
 				</tr></thead>
 				<tbody class="divide-y divide-zinc-200">
 					if len(plans) == 0 {
-						<tr><td colspan="5" class="px-5 py-10 text-center text-sm text-zinc-500">No Paddle plans found. Add your first plan to get started.</td></tr>
+						<tr><td colspan="5" class="px-5 py-10 text-center text-sm text-zinc-500">{ i18n.T(ctx, "catalog.paddle.empty") }</td></tr>
 					}
 					for _, plan := range plans {
 						<tr class="hover:bg-zinc-50">
 							<td class="px-5 py-4"><span class="font-medium text-black">{ plan.Name }</span><div class="mt-1 text-xs text-zinc-500">{ description(plan) }</div></td>
 							<td class="px-5 py-4 font-mono text-xs text-zinc-600">{ plan.PaddleProductID }</td><td class="px-5 py-4 text-zinc-600">{ strconv.Itoa(len(plan.Items)) }</td><td class="px-5 py-4 text-zinc-600">{ strconv.Itoa(plan.Order) }</td>
 							<td class="px-5 py-4"><div class="flex items-center justify-end gap-2">
-								<a href={ "/v1/catalog/paddle-plans/" + plan.ID + "/edit" } class="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-100">Edit</a>
-								<button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white hover:bg-zinc-800" data-on:click={ "$plan_form.id = " + strconv.Quote(plan.ID) + "; $error = ''; $modal.domain = 'paddle-plan'; $modal.action = 'delete';" }>Delete</button>
+								<a href={ "/v1/catalog/paddle-plans/" + plan.ID + "/edit" } class="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-100">{ i18n.T(ctx, "catalog.common.edit") }</a>
+								<button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white hover:bg-zinc-800" data-on:click={ "$plan_form.id = " + strconv.Quote(plan.ID) + "; $error = ''; $modal.domain = 'paddle-plan'; $modal.action = 'delete';" }>{ i18n.T(ctx, "catalog.common.delete") }</button>
 							</div></td>
 						</tr>
 					}

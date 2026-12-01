@@ -17,6 +17,15 @@
 	transform: rotate(180deg);
 }
 
+dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+}
+
 @supports (position-area: block-end) {
 	.user-actions-popover {
 		inset: auto;
