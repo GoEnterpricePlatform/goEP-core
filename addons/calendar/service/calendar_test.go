@@ -20,6 +20,9 @@ func (r *memoryRepository) Create(_ context.Context, calendar *domain.Calendar) 
 }
 func (r *memoryRepository) Update(context.Context, *domain.Calendar) error { return nil }
 func (r *memoryRepository) Delete(context.Context, string) error           { return nil }
+func (r *memoryRepository) SetVisibilityRoles(context.Context, string, bool, []string) error {
+	return nil
+}
 
 func TestCreateNormalizesCalendarAndUsesDefaultColor(t *testing.T) {
 	repo := &memoryRepository{}

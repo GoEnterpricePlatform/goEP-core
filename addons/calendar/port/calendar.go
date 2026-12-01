@@ -12,6 +12,7 @@ type CalendarRepository interface {
 	Create(context.Context, *domain.Calendar) error
 	Update(context.Context, *domain.Calendar) error
 	Delete(context.Context, string) error
+	SetVisibilityRoles(context.Context, string, bool, []string) error
 }
 
 type CalendarService interface {
@@ -20,6 +21,7 @@ type CalendarService interface {
 	Create(context.Context, domain.Calendar) (domain.Calendar, error)
 	Update(context.Context, domain.Calendar) (domain.Calendar, error)
 	Delete(context.Context, string) error
+	SetVisibilityRoles(context.Context, string, bool, []string) error
 }
 
 type EventRepository interface {

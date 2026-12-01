@@ -60,6 +60,13 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	return s.repo.Delete(ctx, id)
 }
 
+func (s *Service) SetVisibilityRoles(ctx context.Context, id string, restricted bool, roleIDs []string) error {
+	if strings.TrimSpace(id) == "" {
+		return ErrNotFound
+	}
+	return s.repo.SetVisibilityRoles(ctx, id, restricted, roleIDs)
+}
+
 func validate(calendar *domain.Calendar) error {
 	calendar.Name = strings.TrimSpace(calendar.Name)
 	calendar.Description = strings.TrimSpace(calendar.Description)

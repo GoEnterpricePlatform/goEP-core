@@ -3,9 +3,16 @@ CREATE TABLE IF NOT EXISTS tb_calendar (
     name        VARCHAR(100) NOT NULL,
     description VARCHAR(500) NOT NULL DEFAULT '',
     color       CHAR(7) NOT NULL DEFAULT '#4f46e5',
+    visibility_restricted BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (color ~ '^#[0-9a-fA-F]{6}$')
+);
+
+CREATE TABLE IF NOT EXISTS tb_calendar_role_access (
+    calendar_id UUID NOT NULL REFERENCES tb_calendar(id) ON DELETE CASCADE,
+    role_id UUID NOT NULL REFERENCES tb_identity_role(id) ON DELETE CASCADE,
+    PRIMARY KEY (calendar_id, role_id)
 );
 
 CREATE TABLE IF NOT EXISTS tb_calendar_event (

@@ -7,6 +7,7 @@ import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/calendar/repository/postgresql"
 	calendarService "github.com/GoEnterpricePlatform/goEP-core/addons/calendar/service"
 	uiHandler "github.com/GoEnterpricePlatform/goEP-core/addons/calendar/ui/handler"
+	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	appConfig "github.com/GoEnterpricePlatform/goEP-core/internal/config"
 	frontMiddleware "github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
 )
@@ -17,6 +18,7 @@ type ModuleConfig struct {
 	APIv1      *http.ServeMux
 	TemplateV1 *http.ServeMux
 	MdwSrvTmpl *frontMiddleware.MdwSrvTmpl
+	Roles      rolePort.RoleSrv
 }
 
 type Module struct {
@@ -33,7 +35,7 @@ func NewCalendarModule(cfg ModuleConfig) (*Module, error) {
 	repo := postgresql.New(cfg.AppClients.PGConn.Pool)
 	service := calendarService.New(repo)
 	eventService := calendarService.NewEventService(repo)
-	ui := uiHandler.NewHandler(service, eventService, cfg.MdwSrvTmpl)
+	ui := uiHandler.NewHandler(service, eventService, cfg.Roles, cfg.MdwSrvTmpl)
 	ui.RegisterRoutes(cfg.TemplateV1)
 	return &Module{UI: ui}, nil
 }

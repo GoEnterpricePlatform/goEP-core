@@ -36,4 +36,5 @@ For `<select>` controls, keep a clear, consistent gap between the dropdown chevr
 - Inspect before creating; reuse shared UI whenever it fits.
 - Keep component ownership clear: shared conventions belong in shared UI, specialized behavior belongs with its module.
 - Keep page headers, navigation, forms, buttons, and interactions consistent. Depart from shared layouts only for a functional reason.
+- Every user action that sends a request to the backend—through a native form, Datastar, `fetch`, or another client request—must immediately show a clear loading state and prevent duplicate requests. Disable the submit/action control while the request is in flight and show a spinner with concise progress text; guard the request itself against a second submission. Preserve validation and error feedback, and do not enter loading state when client-side validation cancels the action. If the request can fail without navigating or replacing the view, clear the loading state and re-enable the control on failure.
 - Do not claim visual verification unless the rendered interface was actually inspected.

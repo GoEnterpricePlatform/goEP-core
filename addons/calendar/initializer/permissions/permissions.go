@@ -14,5 +14,20 @@ func Register(services *modules.Services) error {
 	if err != nil {
 		return err
 	}
-	return permissionService.RegisterPermission(context.Background(), permissionDomain.PermissionName(moduleDomain.PCalendarView), permissionDomain.PermissionTypeView)
+	permissions := []permissionDomain.PermissionName{
+		moduleDomain.PCalendarView,
+		moduleDomain.PCalendarCreate,
+		moduleDomain.PCalendarUpdate,
+		moduleDomain.PCalendarDelete,
+		moduleDomain.PCalendarShare,
+		moduleDomain.PEventCreate,
+		moduleDomain.PEventUpdate,
+		moduleDomain.PEventDelete,
+	}
+	for _, name := range permissions {
+		if err := permissionService.RegisterPermission(context.Background(), name, permissionDomain.PermissionTypeView); err != nil {
+			return err
+		}
+	}
+	return nil
 }

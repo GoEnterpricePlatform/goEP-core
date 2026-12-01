@@ -1,14 +1,39 @@
 const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[data-calendar-dialog]");
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const displayTimeZoneKey = "goep.calendar.display-time-zone";
 const calendarURL = new URL(window.location.href);
-if (!calendarURL.searchParams.has("tz")) {
-  calendarURL.searchParams.set("tz", browserTimeZone);
+let savedDisplayTimeZone = "";
+try {
+  savedDisplayTimeZone = localStorage.getItem(displayTimeZoneKey) ?? "";
+  if (savedDisplayTimeZone) new Intl.DateTimeFormat("en", { timeZone: savedDisplayTimeZone });
+} catch {
+  savedDisplayTimeZone = "";
+}
+const calendarTimeZone = savedDisplayTimeZone || calendarURL.searchParams.get("tz") || browserTimeZone;
+if (calendarURL.searchParams.get("tz") !== calendarTimeZone) {
+  calendarURL.searchParams.set("tz", calendarTimeZone);
   window.location.replace(calendarURL.toString());
 }
 
-document.querySelectorAll<HTMLInputElement>("[data-calendar-timezone]").forEach((input) => {
-  input.value = browserTimeZone;
-});
+const supportedTimeZones = typeof Intl.supportedValuesOf === "function"
+  ? Intl.supportedValuesOf("timeZone")
+  : [];
+const allTimeZones = [...new Set(["UTC", ...supportedTimeZones, browserTimeZone, calendarTimeZone])].sort();
+const displayTimeZoneSelect = document.querySelector<HTMLSelectElement>("[data-calendar-display-timezone]");
+if (displayTimeZoneSelect) {
+  displayTimeZoneSelect.replaceChildren(...allTimeZones.map((timeZone) => new Option(timeZone, timeZone)));
+  displayTimeZoneSelect.value = calendarTimeZone;
+  displayTimeZoneSelect.addEventListener("change", () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("tz", displayTimeZoneSelect.value);
+    try {
+      localStorage.setItem(displayTimeZoneKey, displayTimeZoneSelect.value);
+    } catch {
+      // The URL still preserves the selected display zone if storage is unavailable.
+    }
+    window.location.assign(url.toString());
+  });
+}
 
 const calendarSwitchForm = document.querySelector<HTMLFormElement>("form[data-calendar-switch-form]");
 const calendarSelect = calendarSwitchForm?.querySelector<HTMLSelectElement>("select[name=calendar]");
@@ -30,9 +55,27 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-dialog-
   button.addEventListener("click", () => button.closest("dialog")?.close());
 }
 
+const accessForm = document.querySelector<HTMLFormElement>("form[data-calendar-access-form]");
+const accessRoleList = accessForm?.querySelector<HTMLElement>("[data-access-role-list]");
+if (accessForm && accessRoleList) {
+  const updateAccessRoleVisibility = () => {
+    const rolesOnly = accessForm.querySelector<HTMLInputElement>('input[name="visibility"]:checked')?.value === "roles";
+    accessRoleList.hidden = !rolesOnly;
+    accessRoleList.querySelectorAll<HTMLInputElement>('input[name="role_ids"]').forEach((checkbox) => {
+      checkbox.disabled = !rolesOnly;
+    });
+  };
+
+  accessForm.querySelectorAll<HTMLInputElement>('input[name="visibility"]').forEach((radio) => {
+    radio.addEventListener("change", updateAccessRoleVisibility);
+  });
+  updateAccessRoleVisibility();
+}
+
 const form = document.querySelector<HTMLFormElement>("form[data-event-form]");
 if (form) {
   const frequencySelect = form.querySelector<HTMLSelectElement>("select[data-frequency]");
+  const recurrenceSection = form.querySelector<HTMLElement>("[data-recurrence-section]");
   const repeatOptions = form.querySelector<HTMLElement>("[data-repeat-options]");
   const unitSelect = form.querySelector<HTMLSelectElement>("[data-repeat-unit]");
   const customUnit = form.querySelector<HTMLElement>("[data-custom-unit]");
@@ -66,6 +109,7 @@ if (form) {
     const frequency = selectedFrequency();
     const unit = selectedUnit();
     const repeating = frequency !== "none";
+    setSection(recurrenceSection, repeating);
     setSection(repeatOptions, repeating);
     setSection(customUnit, repeating && frequency === "custom");
     if (unitLabel) unitLabel.hidden = frequency === "custom";
@@ -87,13 +131,26 @@ if (form) {
   form.querySelector<HTMLSelectElement>("#repeat-end-type")?.addEventListener("change", updateRecurrenceFields);
 
   const updateAllDayFields = () => {
+    const isAllDay = Boolean(allDay?.checked);
     form.querySelectorAll<HTMLElement>("[data-time-fields]").forEach((section) => {
-      section.hidden = Boolean(allDay?.checked);
+      section.classList.toggle("calendar-date-time-all-day", isAllDay);
     });
-    if (startTime) startTime.required = !allDay?.checked;
-    if (endTime) endTime.required = !allDay?.checked;
+    form.querySelectorAll<HTMLInputElement>("[data-time-input]").forEach((input) => {
+      input.hidden = isAllDay;
+    });
+    if (startTime) startTime.required = !isAllDay;
+    if (endTime) endTime.required = !isAllDay;
   };
-  allDay?.addEventListener("change", updateAllDayFields);
+  allDay?.addEventListener("change", () => {
+    if (allDay.checked && startDate && endDate) endDate.value = startDate.value;
+    updateAllDayFields();
+    validateDateRange();
+  });
+
+  startDate?.addEventListener("change", () => {
+    if (allDay?.checked && endDate) endDate.value = startDate.value;
+    validateDateRange();
+  });
 
   const validateDateRange = () => {
     if (!startDate || !endDate) return;
@@ -105,9 +162,113 @@ if (form) {
   [startDate, endDate, startTime, endTime].forEach((input) => input?.addEventListener("input", validateDateRange));
   allDay?.addEventListener("change", validateDateRange);
 
-  const timeZone = form.querySelector<HTMLInputElement>("[data-timezone]");
-  if (timeZone && !timeZone.value) {
-    timeZone.value = browserTimeZone;
+  const timeZoneSelect = form.querySelector<HTMLSelectElement>("[data-event-timezone]");
+  const timeZoneConversionError = form.querySelector<HTMLElement>("[data-timezone-conversion-error]");
+  const timeZoneConversionMessage = form.querySelector<HTMLElement>("[data-timezone-conversion-message]");
+  const keepOriginalTimeZone = form.querySelector<HTMLButtonElement>("[data-timezone-keep-original]");
+  keepOriginalTimeZone?.addEventListener("click", () => {
+    timeZoneSelect?.setCustomValidity("");
+    if (timeZoneConversionError) timeZoneConversionError.hidden = true;
+  });
+  allDay?.addEventListener("change", () => {
+    if (!allDay.checked) return;
+    timeZoneSelect?.setCustomValidity("");
+    if (timeZoneConversionError) timeZoneConversionError.hidden = true;
+  });
+  if (timeZoneSelect) {
+    const savedTimeZone = timeZoneSelect.value;
+    const timeZones = [...new Set([...allTimeZones, savedTimeZone].filter(Boolean))].sort();
+    timeZoneSelect.replaceChildren(...timeZones.map((timeZone) => new Option(timeZone, timeZone)));
+    timeZoneSelect.value = savedTimeZone || browserTimeZone;
+
+    let previousTimeZone = timeZoneSelect.value;
+    const existingEvent = Boolean(form.querySelector<HTMLInputElement>('input[name="id"]'));
+    if (existingEvent) {
+      const dateTimeFormatter = (timeZone: string) => new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        calendar: "gregory",
+        numberingSystem: "latn",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      });
+      const partsInZone = (instant: number, timeZone: string) => {
+        const parts = Object.fromEntries(dateTimeFormatter(timeZone).formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
+        return {
+          year: Number(parts.year),
+          month: Number(parts.month),
+          day: Number(parts.day),
+          hour: Number(parts.hour),
+          minute: Number(parts.minute),
+        };
+      };
+      const partsMatch = (left: ReturnType<typeof partsInZone>, right: ReturnType<typeof partsInZone>) =>
+        left.year === right.year && left.month === right.month && left.day === right.day && left.hour === right.hour && left.minute === right.minute;
+      const localTimeToInstant = (date: string, time: string, timeZone: string) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+        const timeMatch = /^(\d{2}):(\d{2})$/.exec(time);
+        if (!match || !timeMatch) return null;
+        const localParts = {
+          year: Number(match[1]), month: Number(match[2]), day: Number(match[3]),
+          hour: Number(timeMatch[1]), minute: Number(timeMatch[2]),
+        };
+        const localAsUTC = Date.UTC(localParts.year, localParts.month - 1, localParts.day, localParts.hour, localParts.minute);
+        const offsets = new Set<number>();
+        for (let hours = -36; hours <= 36; hours += 6) {
+          const sample = localAsUTC + hours * 60 * 60 * 1000;
+          const sampleParts = partsInZone(sample, timeZone);
+          const representedAsUTC = Date.UTC(sampleParts.year, sampleParts.month - 1, sampleParts.day, sampleParts.hour, sampleParts.minute);
+          offsets.add(representedAsUTC - sample);
+        }
+        const matches = [...offsets]
+          .map((offset) => localAsUTC - offset)
+          .filter((instant) => partsMatch(partsInZone(instant, timeZone), localParts));
+        return matches.length === 1 ? matches[0] : null;
+      };
+      const localFieldsAt = (instant: number, timeZone: string) => {
+        const parts = partsInZone(instant, timeZone);
+        const pad = (value: number) => String(value).padStart(2, "0");
+        return {
+          date: `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`,
+          time: `${pad(parts.hour)}:${pad(parts.minute)}`,
+        };
+      };
+
+      timeZoneSelect.addEventListener("change", () => {
+        const nextTimeZone = timeZoneSelect.value;
+        if (nextTimeZone === previousTimeZone || allDay?.checked) {
+          previousTimeZone = nextTimeZone;
+          return;
+        }
+        if (!startDate || !endDate || !startTime || !endTime) return;
+        const startInstant = localTimeToInstant(startDate.value, startTime.value, previousTimeZone);
+        const endInstant = localTimeToInstant(endDate.value, endTime.value, previousTimeZone);
+        if (startInstant === null || endInstant === null) {
+          timeZoneSelect.value = previousTimeZone;
+          timeZoneSelect.setCustomValidity("Confirma mantener la zona anterior o corrige las horas antes de guardar.");
+          if (timeZoneConversionError) {
+            timeZoneConversionError.hidden = false;
+          }
+          if (timeZoneConversionMessage) {
+            timeZoneConversionMessage.textContent = "No se pudo convertir esta hora por un cambio horario de la zona. Ajusta las horas y vuelve a intentarlo, o confirma que quieres mantener la zona anterior.";
+          }
+          return;
+        }
+        const convertedStart = localFieldsAt(startInstant, nextTimeZone);
+        const convertedEnd = localFieldsAt(endInstant, nextTimeZone);
+        startDate.value = convertedStart.date;
+        startTime.value = convertedStart.time;
+        endDate.value = convertedEnd.date;
+        endTime.value = convertedEnd.time;
+        previousTimeZone = nextTimeZone;
+        timeZoneSelect.setCustomValidity("");
+        if (timeZoneConversionError) timeZoneConversionError.hidden = true;
+        validateDateRange();
+      });
+    }
   }
 
   form.addEventListener("submit", (event) => {
@@ -133,5 +294,28 @@ if (form) {
 for (const deleteForm of document.querySelectorAll<HTMLFormElement>("form[data-delete-event]")) {
   deleteForm.addEventListener("submit", (event) => {
     if (!window.confirm("¿Eliminar este evento y todas sus repeticiones?")) event.preventDefault();
+  });
+}
+
+for (const form of document.querySelectorAll<HTMLFormElement>("form[data-loading-form]")) {
+  form.addEventListener("submit", (event) => {
+    if (event.defaultPrevented) return;
+    if (form.dataset.submitting === "true") {
+      event.preventDefault();
+      return;
+    }
+
+    form.dataset.submitting = "true";
+    form.setAttribute("aria-busy", "true");
+    form.querySelectorAll<HTMLButtonElement>("button[data-loading-submit]").forEach((button) => {
+      button.disabled = true;
+      const idle = button.querySelector<HTMLElement>("[data-submit-idle]");
+      const loading = button.querySelector<HTMLElement>("[data-submit-loading]");
+      if (idle) idle.hidden = true;
+      if (loading) loading.hidden = false;
+    });
+    form.querySelectorAll<HTMLButtonElement>("button[data-dialog-close]").forEach((button) => {
+      button.disabled = true;
+    });
   });
 }
