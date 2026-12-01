@@ -15,8 +15,31 @@ type DayCell struct {
 	Href            string
 	CreateEventHref string
 	Events          []EventOccurrence
+	AllDayEvents    []EventOccurrence
+	TimeSlots       []TimeSlot
 	InPeriod        bool
 	IsToday         bool
+}
+
+type TimeSlot struct {
+	Hour   int
+	Label  string
+	Href   string
+	Events []EventOccurrence
+}
+
+type YearMonth struct {
+	Label string
+	Days  []YearDay
+}
+
+type YearDay struct {
+	Date      time.Time
+	Label     string
+	Href      string
+	InMonth   bool
+	IsToday   bool
+	HasEvents bool
 }
 
 type EventOccurrence struct {
@@ -26,37 +49,54 @@ type EventOccurrence struct {
 }
 
 type CalendarPageData struct {
-	Calendars       []domain.Calendar
-	CalendarItems   []CalendarNavItem
-	Selected        domain.Calendar
-	HasSelected     bool
-	View            string
-	ViewLabel       string
-	SelectedDate    time.Time
-	TimeZone        string
-	PeriodLabel     string
-	PreviousHref    string
-	NextHref        string
-	TodayHref       string
-	CreateHref      string
-	EditHref        string
-	DeleteHref      string
-	CreateEventHref string
-	EditingEvent    domain.Event
-	HasEditingEvent bool
-	Days            []DayCell
-	Weekdays        []string
-	MonthHref       string
-	WeekHref        string
-	DayHref         string
-	AgendaHref      string
-	Dialog          string
-	ErrorMessage    string
+	Calendars         []domain.Calendar
+	CalendarItems     []CalendarNavItem
+	Selected          domain.Calendar
+	HasSelected       bool
+	View              string
+	ViewLabel         string
+	SelectedDate      time.Time
+	TimeZone          string
+	PeriodLabel       string
+	PreviousHref      string
+	NextHref          string
+	TodayHref         string
+	CreateHref        string
+	EditHref          string
+	DeleteHref        string
+	CreateEventHref   string
+	YearHref          string
+	EditingEvent      domain.Event
+	HasEditingEvent   bool
+	Days              []DayCell
+	YearMonths        []YearMonth
+	Weekdays          []string
+	MonthHref         string
+	WeekHref          string
+	DayHref           string
+	AgendaHref        string
+	Dialog            string
+	ErrorMessage      string
+	Roles             []CalendarRole
+	CanCreateCalendar bool
+	CanCreateEvent    bool
+	CanUpdateCalendar bool
+	CanDeleteCalendar bool
+	CanShareCalendar  bool
+	CanUpdateEvent    bool
+	CanDeleteEvent    bool
 }
 
 type CalendarNavItem struct {
-	Calendar domain.Calendar
-	Href     string
+	Calendar   domain.Calendar
+	Href       string
+	Selected   bool
+	AccessHref string
+}
+
+type CalendarRole struct {
+	ID       string
+	Name     string
 	Selected bool
 }
 
@@ -67,7 +107,11 @@ func BuildCalendarPage(calendars []domain.Calendar, selectedID, view, rawDate, d
 }
 
 func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Event, selectedID, view, rawDate, dialog, eventID, message string, now time.Time) CalendarPageData {
-	if view != "week" && view != "day" && view != "agenda" {
+	return BuildCalendarPageWithEventsAtTime(calendars, events, selectedID, view, rawDate, "", dialog, eventID, message, now)
+}
+
+func BuildCalendarPageWithEventsAtTime(calendars []domain.Calendar, events []domain.Event, selectedID, view, rawDate, rawTime, dialog, eventID, message string, now time.Time) CalendarPageData {
+	if view != "week" && view != "day" && view != "agenda" && view != "year" {
 		view = "month"
 	}
 	if now.IsZero() {
@@ -108,18 +152,31 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 	data.WeekHref = link("week", date)
 	data.DayHref = link("day", date)
 	data.AgendaHref = link("agenda", date)
+	data.YearHref = link("year", date)
 	data.CreateHref = base + "?" + url.Values{"dialog": {"create"}, "calendar": {calendarID}, "tz": {now.Location().String()}}.Encode()
 	data.EditHref = base + "?" + url.Values{"dialog": {"edit"}, "calendar": {calendarID}, "tz": {now.Location().String()}}.Encode()
 	data.DeleteHref = base + "?" + url.Values{"dialog": {"delete"}, "calendar": {calendarID}, "tz": {now.Location().String()}}.Encode()
 	data.PeriodLabel, data.Days = makePeriod(view, date, now, link)
+	if view == "year" {
+		data.YearMonths = makeYearMonths(date, now, link)
+	}
 	if data.HasSelected {
 		data.CreateEventHref = eventCreateLink(base, data.Selected.ID, date, view, now.Location().String())
 		if dialog == "event-create" {
-			data.EditingEvent = domain.Event{CalendarID: data.Selected.ID, StartAt: date.Add(9 * time.Hour), EndAt: date.Add(10 * time.Hour), Recurrence: domain.Recurrence{Frequency: "none"}}
+			start := date.Add(9 * time.Hour)
+			if parsed, err := time.Parse("15:04", rawTime); err == nil {
+				start = time.Date(date.Year(), date.Month(), date.Day(), parsed.Hour(), parsed.Minute(), 0, 0, date.Location())
+			}
+			data.EditingEvent = domain.Event{CalendarID: data.Selected.ID, StartAt: start, EndAt: start.Add(time.Hour), Recurrence: domain.Recurrence{Frequency: "none"}}
 		}
 	}
 	for i := range data.Days {
 		data.Days[i].CreateEventHref = eventCreateLink(base, calendarID, data.Days[i].Date, view, now.Location().String())
+		if view == "day" || view == "week" {
+			for hour := 0; hour < 24; hour++ {
+				data.Days[i].TimeSlots = append(data.Days[i].TimeSlots, TimeSlot{Hour: hour, Label: hourLabel(hour), Href: eventCreateAtLink(base, calendarID, data.Days[i].Date, view, now.Location().String(), hour)})
+			}
+		}
 	}
 	if dialog == "event-edit" && eventID != "" {
 		for _, event := range events {
@@ -129,9 +186,15 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 			}
 		}
 	}
-	if len(data.Days) > 0 && len(events) > 0 {
-		periodStart := data.Days[0].Date
-		periodEnd := data.Days[len(data.Days)-1].Date.AddDate(0, 0, 1)
+	if (len(data.Days) > 0 || view == "year") && len(events) > 0 {
+		periodStart, periodEnd := date, date.AddDate(0, 0, 1)
+		if len(data.Days) > 0 {
+			periodStart = data.Days[0].Date
+			periodEnd = data.Days[len(data.Days)-1].Date.AddDate(0, 0, 1)
+		} else if view == "year" {
+			periodStart = time.Date(date.Year(), time.January, 1, 0, 0, 0, 0, date.Location())
+			periodEnd = periodStart.AddDate(1, 0, 0)
+		}
 		for _, event := range events {
 			for _, occurrence := range domain.ExpandEvent(event, periodStart, periodEnd) {
 				occurrence.StartAt = occurrence.StartAt.In(now.Location())
@@ -151,16 +214,38 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 							dayCard.TimeLabel = "Continúa"
 						}
 						data.Days[i].Events = append(data.Days[i].Events, dayCard)
+						if occurrence.AllDay {
+							data.Days[i].AllDayEvents = append(data.Days[i].AllDayEvents, dayCard)
+						}
+					}
+				}
+				if view == "year" {
+					for monthIndex := range data.YearMonths {
+						for dayIndex := range data.YearMonths[monthIndex].Days {
+							calendarDay := data.YearMonths[monthIndex].Days[dayIndex].Date
+							if occurrence.EndAt.After(calendarDay) && occurrence.StartAt.Before(calendarDay.AddDate(0, 0, 1)) {
+								data.YearMonths[monthIndex].Days[dayIndex].HasEvents = true
+							}
+						}
 					}
 				}
 			}
 		}
 		for i := range data.Days {
 			sort.SliceStable(data.Days[i].Events, func(a, b int) bool { return data.Days[i].Events[a].StartAt.Before(data.Days[i].Events[b].StartAt) })
+			for slotIndex := range data.Days[i].TimeSlots {
+				slot := &data.Days[i].TimeSlots[slotIndex]
+				for _, event := range data.Days[i].Events {
+					if !event.AllDay && event.StartAt.Year() == data.Days[i].Date.Year() && event.StartAt.YearDay() == data.Days[i].Date.YearDay() && event.StartAt.Hour() == slot.Hour {
+						slot.Events = append(slot.Events, event)
+					}
+				}
+			}
 		}
 	}
 	for _, calendar := range calendars {
-		data.CalendarItems = append(data.CalendarItems, CalendarNavItem{Calendar: calendar, Href: linkForCalendar(base, calendar.ID, view, date), Selected: calendar.ID == data.Selected.ID})
+		accessHref := base + "?" + url.Values{"dialog": {"access"}, "calendar": {calendar.ID}, "view": {view}, "date": {date.Format("2006-01-02")}, "tz": {now.Location().String()}}.Encode()
+		data.CalendarItems = append(data.CalendarItems, CalendarNavItem{Calendar: calendar, Href: linkForCalendar(base, calendar.ID, view, date, now.Location().String()), Selected: calendar.ID == data.Selected.ID, AccessHref: accessHref})
 	}
 	step := date
 	switch view {
@@ -172,6 +257,8 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 		step = date.AddDate(0, 0, -1)
 	case "agenda":
 		step = date.AddDate(0, 0, -14)
+	case "year":
+		step = date.AddDate(-1, 0, 0)
 	}
 	data.PreviousHref = link(view, step)
 	step = date
@@ -184,6 +271,8 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 		step = date.AddDate(0, 0, 1)
 	case "agenda":
 		step = date.AddDate(0, 0, 14)
+	case "year":
+		step = date.AddDate(1, 0, 0)
 	}
 	data.NextHref = link(view, step)
 	return data
@@ -191,6 +280,14 @@ func BuildCalendarPageWithEvents(calendars []domain.Calendar, events []domain.Ev
 
 func eventCreateLink(base, calendarID string, date time.Time, view, timezone string) string {
 	query := url.Values{"dialog": {"event-create"}, "date": {date.Format("2006-01-02")}, "view": {view}, "tz": {timezone}}
+	if calendarID != "" {
+		query.Set("calendar", calendarID)
+	}
+	return base + "?" + query.Encode()
+}
+
+func eventCreateAtLink(base, calendarID string, date time.Time, view, timezone string, hour int) string {
+	query := url.Values{"dialog": {"event-create"}, "date": {date.Format("2006-01-02")}, "time": {fmt.Sprintf("%02d:00", hour)}, "view": {view}, "tz": {timezone}}
 	if calendarID != "" {
 		query.Set("calendar", calendarID)
 	}
@@ -205,8 +302,8 @@ func eventEditLink(base, calendarID, view string, date time.Time, eventID, timez
 	return base + "?" + query.Encode()
 }
 
-func linkForCalendar(base, id, view string, date time.Time) string {
-	query := url.Values{"calendar": {id}, "view": {view}, "date": {date.Format("2006-01-02")}}
+func linkForCalendar(base, id, view string, date time.Time, timezone string) string {
+	query := url.Values{"calendar": {id}, "view": {view}, "date": {date.Format("2006-01-02")}, "tz": {timezone}}
 	return base + "?" + query.Encode()
 }
 
@@ -218,6 +315,8 @@ func viewName(view string) string {
 		return "Día"
 	case "agenda":
 		return "Agenda"
+	case "year":
+		return "Año"
 	default:
 		return "Mes"
 	}
@@ -228,6 +327,8 @@ func makePeriod(view string, date, now time.Time, link func(string, time.Time) s
 	count := 42
 	label := ""
 	switch view {
+	case "year":
+		return fmt.Sprint(date.Year()), nil
 	case "week":
 		start = mondayOf(date)
 		count = 7
@@ -248,6 +349,37 @@ func makePeriod(view string, date, now time.Time, link func(string, time.Time) s
 		days[i] = DayCell{Date: day, Label: fmt.Sprintf("%d", day.Day()), Href: link("day", day), InPeriod: view != "month" || day.Month() == date.Month(), IsToday: day.Year() == now.Year() && day.YearDay() == now.YearDay()}
 	}
 	return label, days
+}
+
+func makeYearMonths(date, now time.Time, link func(string, time.Time) string) []YearMonth {
+	months := make([]YearMonth, 12)
+	for monthIndex := 0; monthIndex < 12; monthIndex++ {
+		first := time.Date(date.Year(), time.Month(monthIndex+1), 1, 0, 0, 0, 0, date.Location())
+		start := mondayOf(first)
+		month := YearMonth{Label: spanishMonth(first.Month())}
+		for dayIndex := 0; dayIndex < 42; dayIndex++ {
+			day := start.AddDate(0, 0, dayIndex)
+			month.Days = append(month.Days, YearDay{
+				Date: day, Label: fmt.Sprint(day.Day()), Href: link("day", day),
+				InMonth: day.Month() == first.Month(), IsToday: day.Year() == now.Year() && day.YearDay() == now.YearDay(),
+			})
+		}
+		months[monthIndex] = month
+	}
+	return months
+}
+
+func hourLabel(hour int) string {
+	suffix := "AM"
+	displayHour := hour
+	if hour == 0 {
+		displayHour = 12
+	} else if hour == 12 {
+		suffix = "PM"
+	} else if hour > 12 {
+		displayHour, suffix = hour-12, "PM"
+	}
+	return fmt.Sprintf("%d %s", displayHour, suffix)
 }
 
 func dateRangeLabel(start, end time.Time) string {

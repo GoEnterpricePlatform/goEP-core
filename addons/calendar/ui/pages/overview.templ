@@ -9,65 +9,78 @@ import (
 )
 
 templ CalendarOverviewPage(data CalendarPageData) {
-	<main class="mx-auto min-h-screen w-full max-w-[1440px] px-4 py-6 text-zinc-950 sm:px-6 lg:px-8 lg:py-9">
-		<div class="flex flex-col gap-5 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-			<div>
-				<a href="/v1/goep-admin/modules" class="mb-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-zinc-600 hover:text-black focus-visible:outline-2 focus-visible:outline-zinc-900">
-					<span aria-hidden="true">←</span> Todos los módulos
-				</a>
-				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">GoEP</p>
-				<h1 class="mt-1 text-3xl font-semibold tracking-tight">Calendario</h1>
-				<p class="mt-2 text-sm text-zinc-600">Organiza tus eventos en un solo lugar.</p>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				if data.HasSelected {
-					<form action="/v1/calendar/" method="get" class="flex items-center gap-2" data-calendar-switch-form>
-						<input type="hidden" name="date" value={ data.SelectedDate.Format("2006-01-02") }/>
-						<input type="hidden" name="view" value={ data.View }/>
-						<input type="hidden" name="tz" value="" data-calendar-timezone/>
-						<label for="calendar-select" class="sr-only">Calendario activo</label>
-						<div class="relative">
-							<select id="calendar-select" name="calendar" aria-describedby="calendar-switch-hint" class="min-h-11 max-w-48 appearance-none rounded-lg border border-zinc-300 bg-white py-2 pl-3 pr-10 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900">
-								for _, item := range data.CalendarItems {
-									<option value={ item.Calendar.ID } selected?={ item.Selected }>{ item.Calendar.Name }</option>
-								}
-							</select>
-							<svg aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-								<path d="m6 9 6 6 6-6"/>
-							</svg>
-						</div>
-						<span id="calendar-switch-hint" class="sr-only">El calendario se abrirá al seleccionar una opción.</span>
-					</form>
-				}
-				<a href={ data.CreateHref } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Nuevo calendario</a>
-				if data.HasSelected {
-					<a href={ data.CreateEventHref } class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-black px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-						<span aria-hidden="true" class="text-lg leading-none">+</span> Nuevo evento
-					</a>
-				}
+	<header class="grid h-16 grid-cols-[minmax(7rem,18vw)_1fr] border-b border-zinc-200 bg-white">
+		<div class="flex items-center border-r border-zinc-200 px-5 sm:px-10">
+			<a href="/v1/goep-admin/modules" class="text-lg font-bold tracking-tight text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-900">GoEP</a>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-8">
+			<h1 class="text-xl font-semibold tracking-tight">Calendario</h1>
+			<p class="text-sm text-zinc-600">Organiza tus eventos en un solo lugar.</p>
+			<div class="ml-auto flex items-center gap-2">
+				<label for="calendar-display-timezone" class="text-xs font-medium text-zinc-600">Zona del calendario</label>
+				<select id="calendar-display-timezone" data-calendar-display-timezone class="calendar-form-select min-h-9 max-w-48 rounded-lg border border-zinc-300 bg-white px-2 text-xs focus-visible:outline-2 focus-visible:outline-zinc-900" aria-label="Zona horaria para mostrar el calendario">
+					<option value={ data.TimeZone } selected>{ data.TimeZone }</option>
+				</select>
 			</div>
 		</div>
+	</header>
+	<main class="min-h-[calc(100vh-4rem)] w-full px-4 py-4 text-zinc-950 sm:px-6 lg:px-0 lg:py-4">
 		if data.ErrorMessage != "" {
 			<p role="alert" class="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{ data.ErrorMessage }</p>
 		}
-		if !data.HasSelected {
-			<section class="grid min-h-[60vh] place-items-center py-12 text-center">
-				<div class="max-w-md">
-					<div aria-hidden="true" class="mx-auto grid size-14 place-items-center rounded-2xl bg-zinc-100 text-2xl text-zinc-700">▦</div>
-					<h2 class="mt-4 text-xl font-semibold">Crea tu primer calendario</h2>
-					<p class="mt-2 text-sm leading-6 text-zinc-600">Después podrás agregar eventos, horarios y repeticiones.</p>
-					<a href={ data.CreateHref } class="mt-5 inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800">Crear calendario</a>
+		if data.HasSelected {
+		<div class="grid gap-5 lg:gap-0 lg:grid-cols-[minmax(7rem,18vw)_minmax(0,1fr)]">
+			<div class="space-y-3 lg:pl-8 lg:pr-2">
+				if data.CanCreateEvent {
+					<a href={ data.CreateEventHref } class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-black px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+						<span aria-hidden="true" class="text-lg leading-none">+</span> Nuevo evento
+					</a>
+				}
+				<aside aria-label="Tus calendarios" class="h-fit rounded-xl border border-zinc-200 bg-white p-3">
+				<div class="flex items-center justify-between px-2 py-1">
+					<h2 class="text-sm font-semibold">Calendarios</h2>
+					if data.CanCreateCalendar {
+						<a href={ data.CreateHref } aria-label="Crear calendario" class="grid size-8 place-items-center rounded-md text-lg text-zinc-600 hover:bg-zinc-100">+</a>
+					}
 				</div>
-			</section>
-		} else if data.HasSelected {
-			<section aria-label="Vista del calendario" class="mt-6 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+				<nav class="mt-2 space-y-1">
+					for _, item := range data.CalendarItems {
+						<div class={ calendarNavClass(item.Selected) }>
+							<a href={ item.Href } aria-current?={ item.Selected } class="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-sm font-medium">
+								<span class="size-2.5 shrink-0 rounded-full" style={ "background-color: " + item.Calendar.Color }></span><span class="truncate">{ item.Calendar.Name }</span>
+							</a>
+							if data.CanShareCalendar || data.CanUpdateCalendar || data.CanDeleteCalendar {
+								<details class="relative">
+									<summary aria-label={ "Más opciones para " + item.Calendar.Name } class="grid size-9 cursor-pointer list-none place-items-center rounded-lg text-lg leading-none text-zinc-500 hover:bg-white hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900">···</summary>
+									<div class="absolute right-0 top-full z-30 mt-1 min-w-48 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg">
+										if data.CanShareCalendar {
+											<a href={ item.AccessHref } class="block min-h-10 rounded-lg px-3 py-2.5 text-sm text-zinc-700 hover:bg-zinc-50">Quién puede verlo</a>
+										}
+										if data.CanUpdateCalendar {
+											<a href={ item.Href + "&dialog=edit" } class="block min-h-10 rounded-lg px-3 py-2.5 text-sm text-zinc-700 hover:bg-zinc-50">Editar calendario</a>
+										}
+										if data.CanDeleteCalendar {
+											<a href={ item.Href + "&dialog=delete" } class="block min-h-10 rounded-lg px-3 py-2.5 text-sm text-red-700 hover:bg-red-50">Eliminar calendario</a>
+										}
+									</div>
+								</details>
+							}
+						</div>
+					}
+				</nav>
+				</aside>
+			</div>
+			<div class="min-w-0 lg:pl-2 lg:pr-8">
+			<section aria-label="Vista del calendario" class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
 				<div class="flex flex-col gap-4 border-b border-zinc-200 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
 					<div class="flex min-w-0 items-center gap-3">
 						<span class="size-3 shrink-0 rounded-full" style={ "background-color: " + data.Selected.Color }></span>
 						<div class="min-w-0">
 							<div class="flex flex-wrap items-center gap-2">
 								<h2 class="truncate text-lg font-semibold">{ selectedName(data) }</h2>
-								<a href={ data.EditHref } class="text-xs font-medium text-zinc-500 underline underline-offset-4 hover:text-black">Configuración</a>
+								if data.CanUpdateCalendar {
+									<a href={ data.EditHref } class="text-xs font-medium text-zinc-500 underline underline-offset-4 hover:text-black">Configuración</a>
+								}
 							</div>
 							<p class="mt-0.5 text-sm text-zinc-500">{ data.PeriodLabel }</p>
 						</div>
@@ -78,11 +91,12 @@ templ CalendarOverviewPage(data CalendarPageData) {
 							<a href={ data.TodayHref } class="inline-flex min-h-9 items-center px-2 text-sm font-medium text-zinc-700 hover:text-black">Hoy</a>
 							<a href={ data.NextHref } aria-label="Periodo siguiente" class="grid size-9 place-items-center rounded-md text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900">›</a>
 						</div>
-						<nav aria-label="Vistas del calendario" class="flex rounded-lg bg-zinc-100 p-1">
+						<nav aria-label="Vistas del calendario" class="flex flex-wrap rounded-lg bg-zinc-100 p-1">
 							<a href={ data.MonthHref } aria-current={ viewCurrent(data.View == "month") } class={ viewClass(data.View == "month") }>Mes</a>
 							<a href={ data.WeekHref } aria-current={ viewCurrent(data.View == "week") } class={ viewClass(data.View == "week") }>Semana</a>
 							<a href={ data.DayHref } aria-current={ viewCurrent(data.View == "day") } class={ viewClass(data.View == "day") }>Día</a>
 							<a href={ data.AgendaHref } aria-current={ viewCurrent(data.View == "agenda") } class={ viewClass(data.View == "agenda") }>Agenda</a>
+							<a href={ data.YearHref } aria-current={ viewCurrent(data.View == "year") } class={ viewClass(data.View == "year") }>Año</a>
 						</nav>
 					</div>
 				</div>
@@ -99,19 +113,99 @@ templ CalendarOverviewPage(data CalendarPageData) {
 									<article class={ monthCellClass(day.InPeriod) }>
 										<div class="flex items-center justify-between">
 											<a href={ day.Href } class={ dayNumberClass(day.IsToday, day.InPeriod) }>{ day.Label }</a>
+										if data.CanCreateEvent {
 											<a href={ day.CreateEventHref } aria-label={ "Agregar evento el " + day.Date.Format("02/01/2006") } class="grid size-7 place-items-center rounded-full text-zinc-400 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900">+</a>
+										}
 										</div>
 										<div class="mt-2 space-y-1">
 											for _, event := range day.Events {
-												<a href={ event.EditHref } class="block truncate rounded-md border-l-2 border-zinc-700 bg-zinc-100 px-2 py-1 text-left text-xs text-zinc-800 hover:bg-zinc-200">
+											if data.CanUpdateEvent {
+											<a href={ event.EditHref } class="block truncate rounded-md border-l-2 border-zinc-700 bg-zinc-100 px-2 py-1 text-left text-xs text-zinc-800 hover:bg-zinc-200">
 													<span class="font-medium">{ event.TimeLabel }</span> { event.Title }
 												</a>
+											} else {
+												<p class="truncate rounded-md border-l-2 border-zinc-300 px-2 py-1 text-left text-xs text-zinc-700"><span class="font-medium">{ event.TimeLabel }</span> { event.Title }</p>
+											}
 											}
 										</div>
 									</article>
 								}
 							</div>
 						</div>
+					</div>
+				} else if data.View == "day" || data.View == "week" {
+					<div class="overflow-x-auto overscroll-x-contain">
+						<div class="min-w-max">
+							<div class="grid border-b border-zinc-200 bg-zinc-50" style={ timeGridColumns(len(data.Days)) }>
+								<div class="sticky left-0 z-20 border-r border-zinc-200 bg-zinc-50 p-3 text-xs font-medium text-zinc-500">Hora</div>
+								for _, day := range data.Days {
+									<a href={ day.Href } class="border-r border-zinc-200 px-3 py-3 text-center hover:bg-zinc-100">
+										<span class="block text-xs font-medium text-zinc-500">{ weekdayName(day.Date.Weekday()) }</span>
+										<span class="mt-1 block text-sm font-semibold text-zinc-900">{ day.Date.Format("2 Jan") }</span>
+									</a>
+								}
+							</div>
+							<div class="grid border-b border-zinc-200 bg-white" style={ timeGridColumns(len(data.Days)) }>
+								<div class="sticky left-0 z-20 border-r border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-500">Todo el día</div>
+								for _, day := range data.Days {
+									<div class="min-h-12 border-r border-zinc-200 p-1.5">
+										for _, event := range day.AllDayEvents {
+											if data.CanUpdateEvent {
+												<a href={ event.EditHref } class="mb-1 block truncate rounded-md bg-zinc-100 px-2 py-1 text-left text-xs font-medium hover:bg-zinc-200">{ event.Title }</a>
+												} else {
+													<p class="mb-1 truncate rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium">{ event.Title }</p>
+												}
+										}
+									</div>
+								}
+							</div>
+							for slotIndex, slot := range data.Days[0].TimeSlots {
+								<div class="grid" style={ timeGridColumns(len(data.Days)) }>
+									<div class="sticky left-0 z-20 border-r border-t border-zinc-200 bg-white px-2 py-2 text-xs font-medium text-zinc-500">{ slot.Label }</div>
+									for _, day := range data.Days {
+										<div class="group relative min-h-16 border-r border-t border-zinc-100 bg-white">
+											if data.CanCreateEvent {
+											<a href={ day.TimeSlots[slotIndex].Href } aria-label={ "Crear evento el " + day.Date.Format("02/01/2006") + " a las " + slot.Label } class="absolute inset-0 grid place-items-center text-sm text-zinc-400 hover:bg-zinc-50 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-black"><span class="rounded-md border border-dashed border-zinc-300 px-2 py-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">+ Agregar evento</span></a>
+											}
+											for _, event := range day.TimeSlots[slotIndex].Events {
+												if data.CanUpdateEvent {
+													<a href={ event.EditHref } class="relative z-10 m-1 block rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-left text-xs shadow-sm hover:border-zinc-400">
+														<span class="block font-semibold text-zinc-900">{ event.Title }</span><span class="mt-0.5 block text-zinc-500">{ event.TimeLabel }</span>
+													</a>
+												} else {
+													<div class="relative z-10 m-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs"><span class="block font-semibold">{ event.Title }</span><span class="mt-0.5 block text-zinc-500">{ event.TimeLabel }</span></div>
+												}
+											}
+										</div>
+									}
+								</div>
+							}
+						</div>
+					</div>
+				} else if data.View == "year" {
+					<div class="grid gap-px bg-zinc-200 p-px sm:grid-cols-2 xl:grid-cols-3">
+						for _, month := range data.YearMonths {
+							<section class="bg-white p-3 sm:p-4">
+								<h3 class="text-sm font-semibold capitalize text-zinc-900">{ month.Label }</h3>
+								<div class="mt-2 grid grid-cols-7 text-center text-[10px] font-medium uppercase text-zinc-400">
+									<div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+								</div>
+								<div class="mt-1 grid grid-cols-7">
+								for _, day := range month.Days {
+									if day.InMonth {
+										<a href={ day.Href } aria-label={ weekdayName(day.Date.Weekday()) + " " + day.Date.Format("2 de enero de 2006") } class={ yearDayClass(day.IsToday) }>
+											{ day.Label }
+											if day.HasEvents {
+												<span aria-label="Tiene eventos" class="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-zinc-700"></span>
+											}
+										</a>
+									} else {
+										<span aria-hidden="true" class="min-h-8"></span>
+									}
+									}
+								</div>
+							</section>
+						}
 					</div>
 				} else if data.View == "agenda" {
 					<div class="divide-y divide-zinc-100 px-4 sm:px-6">
@@ -126,11 +220,15 @@ templ CalendarOverviewPage(data CalendarPageData) {
 											<p class="py-1 text-sm text-zinc-400">Sin eventos</p>
 										}
 									for _, event := range day.Events {
+										if data.CanUpdateEvent {
 										<a href={ event.EditHref } class="flex min-h-11 items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2 hover:bg-zinc-50">
 											<span class="size-2.5 shrink-0 rounded-full" style={ "background-color: " + data.Selected.Color }></span>
 											<span class="w-24 shrink-0 text-sm text-zinc-500">{ event.TimeLabel }</span>
 											<span class="min-w-0 flex-1 truncate text-sm font-medium">{ event.Title }</span>
 										</a>
+										} else {
+											<div class="flex min-h-11 items-center gap-3 rounded-lg border border-zinc-100 px-3 py-2"><span class="size-2.5 shrink-0 rounded-full" style={ "background-color: " + data.Selected.Color }></span><span class="w-24 shrink-0 text-sm text-zinc-500">{ event.TimeLabel }</span><span class="min-w-0 flex-1 truncate text-sm font-medium">{ event.Title }</span></div>
+										}
 									}
 								</div>
 							</section>
@@ -145,17 +243,23 @@ templ CalendarOverviewPage(data CalendarPageData) {
 										<p class="text-xs font-medium text-zinc-500">{ weekdayName(day.Date.Weekday()) }</p>
 										<a href={ day.Href } class={ dayNumberClass(day.IsToday, true) }>{ day.Label }</a>
 									</div>
-									<a href={ day.CreateEventHref } aria-label={ "Agregar evento el " + day.Date.Format("02/01/2006") } class="grid size-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100">+</a>
+						if data.CanCreateEvent {
+							<a href={ day.CreateEventHref } aria-label={ "Agregar evento el " + day.Date.Format("02/01/2006") } class="grid size-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100">+</a>
+						}
 								</div>
 								<div class="mt-3 space-y-2">
 									if len(day.Events) == 0 {
 										<p class="text-xs text-zinc-400">Sin eventos</p>
 									}
 									for _, event := range day.Events {
+										if data.CanUpdateEvent {
 										<a href={ event.EditHref } class="block rounded-lg border border-zinc-200 px-2.5 py-2 hover:bg-zinc-50">
 											<span class="block text-xs text-zinc-500">{ event.TimeLabel }</span>
 											<span class="mt-0.5 block truncate text-sm font-medium">{ event.Title }</span>
 										</a>
+										} else {
+											<div class="rounded-lg border border-zinc-100 px-2.5 py-2"><span class="block text-xs text-zinc-500">{ event.TimeLabel }</span><span class="mt-0.5 block truncate text-sm font-medium">{ event.Title }</span></div>
+										}
 									}
 								</div>
 							</section>
@@ -163,27 +267,65 @@ templ CalendarOverviewPage(data CalendarPageData) {
 					</div>
 				}
 			</section>
+			</div>
+		</div>
+		} else {
+			<section class="grid min-h-[calc(100vh-13rem)] place-items-center py-12 text-center">
+				<div class="max-w-md">
+					<div aria-hidden="true" class="mx-auto grid size-14 place-items-center rounded-2xl bg-zinc-100 text-2xl text-zinc-700">▦</div>
+					<h2 class="mt-4 text-xl font-semibold">Crea tu primer calendario</h2>
+					<p class="mt-2 text-sm leading-6 text-zinc-600">Después podrás agregar eventos, horarios y repeticiones.</p>
+					if data.CanCreateCalendar {
+						<a href={ data.CreateHref } class="mt-5 inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800">Crear calendario</a>
+					}
+				</div>
+			</section>
 		}
 	</main>
+	if data.CanCreateCalendar {
 	<dialog id="calendar-create-dialog" data-calendar-dialog?={ data.Dialog == "create" } aria-labelledby="calendar-create-title" class="fixed inset-0 m-auto max-h-[90dvh] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl">
 		@calendarForm("Crear calendario", "calendar-create-title", "/v1/calendar/create", domain.Calendar{}, data.TodayHref)
 	</dialog>
+	}
 	if data.HasSelected {
+		if data.CanUpdateCalendar {
 		<dialog id="calendar-edit-dialog" data-calendar-dialog?={ data.Dialog == "edit" } aria-labelledby="calendar-edit-title" class="fixed inset-0 m-auto max-h-[90dvh] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl">
 			@calendarForm("Editar calendario", "calendar-edit-title", "/v1/calendar/update", data.Selected, data.TodayHref)
 		</dialog>
+		}
+		if data.CanShareCalendar {
+			<dialog id="calendar-access-dialog" data-calendar-dialog?={ data.Dialog == "access" } aria-labelledby="calendar-access-title" class="fixed inset-0 m-auto max-h-[90dvh] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl">
+				<div class="border-b border-zinc-200 px-5 py-4 sm:px-6"><h2 id="calendar-access-title" class="text-xl font-semibold">Acceso al calendario</h2><p class="mt-1 text-sm text-zinc-500">Elige qué roles pueden ver { data.Selected.Name }.</p></div>
+				<form action="/v1/calendar/access" method="post" data-calendar-access-form data-loading-form class="space-y-5 p-5 sm:p-6">
+					<input type="hidden" name="id" value={ data.Selected.ID }/>
+					<fieldset class="space-y-3">
+						<legend class="text-sm font-semibold">Quién puede verlo</legend>
+						<label class="flex items-start gap-3 rounded-lg border border-zinc-200 p-3 text-sm"><input type="radio" name="visibility" value="all" checked?={ !data.Selected.VisibilityRestricted } class="mt-0.5 accent-black"/><span><span class="block font-medium">Todos los roles</span><span class="mt-1 block text-zinc-500">Cualquier rol con acceso al módulo de Calendar.</span></span></label>
+						<label class="flex items-start gap-3 rounded-lg border border-zinc-200 p-3 text-sm"><input type="radio" name="visibility" value="roles" checked?={ data.Selected.VisibilityRestricted } class="mt-0.5 accent-black"/><span><span class="block font-medium">Solo roles seleccionados</span><span class="mt-1 block text-zinc-500">Las personas con cualquiera de estos roles podrán verlo.</span></span></label>
+					</fieldset>
+					<fieldset data-access-role-list hidden?={ !data.Selected.VisibilityRestricted } class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-zinc-200 p-3"><legend class="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Roles con acceso</legend>
+						for _, role := range data.Roles {
+							<label class="flex min-h-10 items-center gap-3 rounded-md px-2 text-sm hover:bg-zinc-50"><input type="checkbox" name="role_ids" value={ role.ID } checked?={ role.Selected } disabled?={ !data.Selected.VisibilityRestricted } class="size-4 accent-black"/>{ role.Name }</label>
+						}
+					</fieldset>
+					<div class="flex justify-end gap-2"><a href={ data.TodayHref } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Cancelar</a>@loadingSubmitButton("Guardar acceso", "Guardando…", "inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800")</div>
+				</form>
+			</dialog>
+		}
+		if data.CanDeleteCalendar {
 		<dialog id="calendar-delete-dialog" data-calendar-dialog?={ data.Dialog == "delete" } aria-labelledby="calendar-delete-title" class="fixed inset-0 m-auto max-h-[90dvh] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl">
 			<div class="p-6">
 				<h2 id="calendar-delete-title" class="text-xl font-semibold">Eliminar calendario</h2>
 				<p class="mt-2 text-sm leading-6 text-zinc-600">Se eliminará <strong>{ data.Selected.Name }</strong> y sus eventos. Esta acción no se puede deshacer.</p>
-				<form action="/v1/calendar/delete" method="post" class="mt-6 flex flex-wrap justify-end gap-2">
+				<form action="/v1/calendar/delete" method="post" data-loading-form class="mt-6 flex flex-wrap justify-end gap-2">
 					<input type="hidden" name="id" value={ data.Selected.ID }/>
 					<a href={ data.TodayHref } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Cancelar</a>
-					<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800">Eliminar calendario</button>
+					@loadingSubmitButton("Eliminar calendario", "Eliminando…", "inline-flex min-h-11 items-center rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800")
 				</form>
 			</div>
 		</dialog>
-		if data.Dialog == "event-create" || (data.Dialog == "event-edit" && data.HasEditingEvent) {
+		}
+		if (data.Dialog == "event-create" && data.CanCreateEvent) || (data.Dialog == "event-edit" && data.HasEditingEvent && data.CanUpdateEvent) {
 			<dialog id="event-dialog" data-calendar-dialog aria-labelledby="event-dialog-title" class="fixed inset-0 m-auto max-h-[92dvh] w-[min(46rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl">
 				<div class="border-b border-zinc-200 px-5 py-4 sm:px-6">
 					if data.HasEditingEvent {
@@ -196,11 +338,10 @@ templ CalendarOverviewPage(data CalendarPageData) {
 						<p class="mt-2 text-xs text-zinc-600">Los cambios se aplicarán a toda la serie de repeticiones.</p>
 					}
 				</div>
-				<form action={ eventAction(data) } method="post" data-event-form aria-labelledby="event-dialog-title" class="space-y-5 p-5 sm:p-6">
+				<form action={ eventAction(data) } method="post" data-event-form data-loading-form aria-labelledby="event-dialog-title" class="space-y-5 p-5 sm:p-6">
 					if data.HasEditingEvent {
 						<input type="hidden" name="id" value={ data.EditingEvent.ID }/>
 					}
-					<input type="hidden" name="timezone" value={ data.EditingEvent.TimeZone } data-timezone/>
 					<input type="hidden" name="view" value={ data.View }/>
 					<input type="hidden" name="date" value={ data.SelectedDate.Format("2006-01-02") }/>
 					<input type="hidden" name="return_tz" value={ data.TimeZone }/>
@@ -211,61 +352,69 @@ templ CalendarOverviewPage(data CalendarPageData) {
 					<div class="grid gap-4 sm:grid-cols-2">
 						<div>
 							<label for="event-calendar" class="mb-1.5 block text-sm font-medium">Calendario</label>
-							<select id="event-calendar" name="calendar_id" required class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
+							<select id="event-calendar" name="calendar_id" required class="calendar-form-select min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
 								for _, item := range data.CalendarItems {
 									<option value={ item.Calendar.ID } selected?={ item.Selected }>{ item.Calendar.Name }</option>
 								}
 							</select>
 						</div>
-						<div class="flex items-end pb-2">
+						<div class="flex h-11 items-center self-end">
 							<input id="event-all-day" name="all_day" type="checkbox" checked?={ data.EditingEvent.AllDay } class="size-4 rounded border-zinc-300 accent-black"/>
 							<label for="event-all-day" class="ml-2 text-sm font-medium">Todo el día</label>
+						</div>
+					</div>
+					<div>
+						<label for="event-timezone" class="mb-1.5 block text-sm font-medium">Zona horaria</label>
+						<select id="event-timezone" name="timezone" required data-event-timezone class="calendar-form-select min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
+							<option value="" disabled selected?={ data.EditingEvent.TimeZone == "" }>Detectando zona horaria…</option>
+							<option value="UTC" selected?={ data.EditingEvent.TimeZone == "UTC" }>UTC</option>
+							<option value="America/Lima" selected?={ data.EditingEvent.TimeZone == "America/Lima" }>America/Lima</option>
+							<option value="America/New_York" selected?={ data.EditingEvent.TimeZone == "America/New_York" }>America/New_York</option>
+							<option value="America/Los_Angeles" selected?={ data.EditingEvent.TimeZone == "America/Los_Angeles" }>America/Los_Angeles</option>
+							<option value="Europe/Madrid" selected?={ data.EditingEvent.TimeZone == "Europe/Madrid" }>Europe/Madrid</option>
+							<option value="Europe/London" selected?={ data.EditingEvent.TimeZone == "Europe/London" }>Europe/London</option>
+							<option value="Asia/Tokyo" selected?={ data.EditingEvent.TimeZone == "Asia/Tokyo" }>Asia/Tokyo</option>
+						</select>
+						<p class="mt-1.5 text-xs text-zinc-500">Las horas del evento se guardan en esta zona. Por defecto usamos la detectada por tu navegador.</p>
+						<div data-timezone-conversion-error hidden class="mt-1.5 text-xs text-red-700">
+							<p role="status" aria-live="polite" data-timezone-conversion-message></p>
+							<button type="button" data-timezone-keep-original class="mt-1 font-semibold underline underline-offset-2">Mantener la zona anterior</button>
 						</div>
 					</div>
 					<div class="grid gap-4 sm:grid-cols-2">
 						<div>
 							<label for="event-start-date" class="mb-1.5 block text-sm font-medium">Empieza</label>
-							<div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-2" data-time-fields>
+							<div class="calendar-date-time grid grid-cols-[minmax(0,1fr)_7rem] gap-2" data-time-fields>
 								<input id="event-start-date" name="start_date" type="date" value={ eventDateValue(data.EditingEvent, true) } required class="min-h-11 min-w-0 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
-								<input id="event-start-time" name="start_time" type="time" value={ eventTimeValue(data.EditingEvent, true) } class="min-h-11 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
+								<input id="event-start-time" name="start_time" type="time" value={ eventTimeValue(data.EditingEvent, true) } data-time-input class="min-h-11 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
 							</div>
 						</div>
 						<div>
 							<label for="event-end-date" class="mb-1.5 block text-sm font-medium">Termina</label>
-							<div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-2" data-time-fields>
+							<div class="calendar-date-time grid grid-cols-[minmax(0,1fr)_7rem] gap-2" data-time-fields>
 								<input id="event-end-date" name="end_date" type="date" value={ eventEndDateValue(data.EditingEvent) } required class="min-h-11 min-w-0 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
-								<input id="event-end-time" name="end_time" type="time" value={ eventTimeValue(data.EditingEvent, false) } class="min-h-11 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
+								<input id="event-end-time" name="end_time" type="time" value={ eventTimeValue(data.EditingEvent, false) } data-time-input class="min-h-11 rounded-lg border border-zinc-300 px-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
 							</div>
 						</div>
 					</div>
-					<div class="grid gap-4 sm:grid-cols-2">
-						<div>
-							<label for="event-location" class="mb-1.5 block text-sm font-medium">Lugar <span class="font-normal text-zinc-500">(opcional)</span></label>
-							<input id="event-location" name="location" maxlength="300" value={ data.EditingEvent.Location } class="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
-						</div>
-						<div>
-							<label for="event-description" class="mb-1.5 block text-sm font-medium">Descripción <span class="font-normal text-zinc-500">(opcional)</span></label>
-							<textarea id="event-description" name="description" maxlength="4000" rows="2" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">{ data.EditingEvent.Description }</textarea>
-						</div>
+					<div class="max-w-sm">
+						<label for="repeat-frequency" class="mb-1.5 block text-sm font-medium">Se repite</label>
+						<select id="repeat-frequency" name="frequency" data-frequency class="calendar-form-select min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
+							for _, option := range recurrenceOptions() {
+								<option value={ option.Value } selected?={ recurrenceIs(data.EditingEvent.Recurrence, option.Value) }>{ option.Label }</option>
+							}
+						</select>
 					</div>
-					<fieldset class="border-t border-zinc-200 pt-4">
-						<legend class="text-sm font-semibold">Repetición</legend>
-						<div class="mt-3 max-w-sm">
-							<label for="repeat-frequency" class="mb-1.5 block text-sm font-medium">Se repite</label>
-							<select id="repeat-frequency" name="frequency" data-frequency class="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
-								for _, option := range recurrenceOptions() {
-									<option value={ option.Value } selected?={ recurrenceIs(data.EditingEvent.Recurrence, option.Value) }>{ option.Label }</option>
-								}
-							</select>
-						</div>
-						<div data-repeat-options class="mt-4 space-y-4">
+					<section data-recurrence-section hidden?={ recurrenceIs(data.EditingEvent.Recurrence, "none") } aria-labelledby="event-recurrence-title">
+						<h3 id="event-recurrence-title" class="text-sm font-semibold">Repetición</h3>
+						<div data-repeat-options class="mt-3 space-y-4">
 							<div class="flex flex-wrap items-center gap-2 text-sm">
 								<label for="repeat-interval">Repetir cada</label>
 								<input id="repeat-interval" name="interval" type="number" min="1" max="365" value={ recurrenceInterval(data.EditingEvent.Recurrence) } class="min-h-10 w-20 rounded-lg border border-zinc-300 px-2 focus-visible:outline-2 focus-visible:outline-zinc-900"/>
 								<span data-unit-label class="text-zinc-600">{ recurrenceUnitLabel(data.EditingEvent.Recurrence) }</span>
 								<div data-custom-unit>
 									<label for="repeat-unit" class="sr-only">Unidad personalizada</label>
-									<select id="repeat-unit" name="unit" class="min-h-10 rounded-lg border border-zinc-300 bg-white px-2 focus-visible:outline-2 focus-visible:outline-zinc-900" data-repeat-unit>
+									<select id="repeat-unit" name="unit" class="calendar-form-select min-h-10 rounded-lg border border-zinc-300 bg-white px-2 focus-visible:outline-2 focus-visible:outline-zinc-900" data-repeat-unit>
 										<option value="daily" selected?={ recurrenceUnit(data.EditingEvent.Recurrence) == "daily" }>día(s)</option>
 										<option value="weekly" selected?={ recurrenceUnit(data.EditingEvent.Recurrence) == "weekly" }>semana(s)</option>
 										<option value="monthly" selected?={ recurrenceUnit(data.EditingEvent.Recurrence) == "monthly" }>mes(es)</option>
@@ -284,7 +433,7 @@ templ CalendarOverviewPage(data CalendarPageData) {
 							<div data-month-pattern class="grid gap-3 sm:grid-cols-2">
 								<div>
 									<label for="repeat-position" class="mb-1.5 block text-sm font-medium">Día del mes</label>
-									<select id="repeat-position" name="position" class="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
+									<select id="repeat-position" name="position" class="calendar-form-select min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
 										<option value="0" selected?={ data.EditingEvent.Recurrence.Position == 0 }>La misma fecha</option>
 										<option value="1" selected?={ data.EditingEvent.Recurrence.Position == 1 }>Primer(a)</option>
 										<option value="2" selected?={ data.EditingEvent.Recurrence.Position == 2 }>Segundo(a)</option>
@@ -306,7 +455,7 @@ templ CalendarOverviewPage(data CalendarPageData) {
 							<div data-repeat-ending class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 								<div>
 									<label for="repeat-end-type" class="mb-1.5 block text-sm font-medium">Termina</label>
-									<select id="repeat-end-type" name="end_type" class="min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
+									<select id="repeat-end-type" name="end_type" class="calendar-form-select min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">
 										<option value="never" selected?={ data.EditingEvent.Recurrence.EndType == "" || data.EditingEvent.Recurrence.EndType == "never" }>Nunca</option>
 										<option value="until" selected?={ data.EditingEvent.Recurrence.EndType == "until" }>En una fecha</option>
 										<option value="count" selected?={ data.EditingEvent.Recurrence.EndType == "count" }>Después de ocurrencias</option>
@@ -322,25 +471,35 @@ templ CalendarOverviewPage(data CalendarPageData) {
 								</div>
 							</div>
 						</div>
-					</fieldset>
+					</section>
+					<div class="grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-2">
+						<div>
+							<label for="event-location" class="mb-1.5 block text-sm font-medium">Lugar <span class="font-normal text-zinc-500">(opcional)</span></label>
+							<input id="event-location" name="location" maxlength="300" value={ data.EditingEvent.Location } class="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900"/>
+						</div>
+						<div>
+							<label for="event-description" class="mb-1.5 block text-sm font-medium">Descripción <span class="font-normal text-zinc-500">(opcional)</span></label>
+							<textarea id="event-description" name="description" maxlength="4000" rows="2" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-zinc-900">{ data.EditingEvent.Description }</textarea>
+						</div>
+					</div>
 					<div class="flex flex-wrap justify-end gap-2 border-t border-zinc-200 pt-4">
 						<button type="button" data-dialog-close class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Cancelar</button>
 						if data.HasEditingEvent {
-							<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800">Guardar cambios</button>
+							@loadingSubmitButton("Guardar cambios", "Guardando…", "inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800")
 						} else {
-							<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800">Crear evento</button>
+							@loadingSubmitButton("Crear evento", "Creando…", "inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800")
 						}
 					</div>
 				</form>
-				if data.HasEditingEvent {
-					<form action="/v1/calendar/event/delete" method="post" data-delete-event class="flex justify-end border-t border-zinc-100 px-5 py-4 sm:px-6">
+				if data.HasEditingEvent && data.CanDeleteEvent {
+					<form action="/v1/calendar/event/delete" method="post" data-delete-event data-loading-form class="flex justify-end border-t border-zinc-100 px-5 py-4 sm:px-6">
 						<input type="hidden" name="id" value={ data.EditingEvent.ID }/>
 						<input type="hidden" name="calendar_id" value={ data.Selected.ID }/>
 						<input type="hidden" name="view" value={ data.View }/>
 						<input type="hidden" name="date" value={ data.SelectedDate.Format("2006-01-02") }/>
 						<input type="hidden" name="timezone" value={ data.EditingEvent.TimeZone }/>
 						<input type="hidden" name="return_tz" value={ data.TimeZone }/>
-						<button type="submit" class="min-h-10 rounded-lg px-3 text-sm font-medium text-red-700 hover:bg-red-50">Eliminar evento</button>
+						@loadingSubmitButton("Eliminar evento", "Eliminando…", "min-h-10 rounded-lg px-3 text-sm font-medium text-red-700 hover:bg-red-50")
 					</form>
 				}
 			</dialog>
@@ -357,7 +516,7 @@ templ calendarForm(title, id, action string, calendar domain.Calendar, cancelHre
 		if !calendar.CreatedAt.IsZero() {
 			<p class="mt-1 text-xs text-zinc-400">Creado el { calendar.CreatedAt.Format("02/01/2006") }</p>
 		}
-		<form action={ action } method="post" class="mt-5 space-y-4">
+		<form action={ action } method="post" data-loading-form class="mt-5 space-y-4">
 			if calendar.ID != "" {
 				<input type="hidden" name="id" value={ calendar.ID }/>
 			}
@@ -378,10 +537,20 @@ templ calendarForm(title, id, action string, calendar domain.Calendar, cancelHre
 			</div>
 			<div class="flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-4">
 				<button type="button" data-dialog-close class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Cancelar</button>
-				<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800">Guardar calendario</button>
+				@loadingSubmitButton("Guardar calendario", "Guardando…", "inline-flex min-h-11 items-center rounded-lg bg-black px-4 text-sm font-semibold text-white hover:bg-zinc-800")
 			</div>
 		</form>
 	</div>
+}
+
+templ loadingSubmitButton(label, loadingLabel, class string) {
+	<button type="submit" data-loading-submit class={ class + " disabled:cursor-not-allowed disabled:opacity-60" }>
+		<span data-submit-loading hidden role="status" aria-live="polite" class="inline-flex items-center gap-2">
+			<span aria-hidden="true" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+			<span>{ loadingLabel }</span>
+		</span>
+		<span data-submit-idle>{ label }</span>
+	</button>
 }
 
 func selectedName(data CalendarPageData) string {
@@ -402,6 +571,17 @@ func viewClass(selected bool) string {
 func viewCurrent(selected bool) string {
 	if selected { return "page" }
 	return "false"
+}
+
+func timeGridColumns(dayCount int) string {
+	if dayCount < 1 { dayCount = 1 }
+	return "grid-template-columns: 4.5rem repeat(" + fmt.Sprint(dayCount) + ", minmax(8.5rem, 1fr))"
+}
+
+func yearDayClass(today bool) string {
+	class := "relative grid min-h-8 place-items-center rounded-full text-[11px] text-zinc-700 transition hover:bg-zinc-100"
+	if today { class += " bg-black font-semibold text-white hover:bg-zinc-800" }
+	return class
 }
 
 func monthCellClass(inPeriod bool) string {
@@ -478,4 +658,9 @@ func eventLocal(value time.Time, zone string) time.Time {
 func eventAction(data CalendarPageData) string {
 	if data.HasEditingEvent { return "/v1/calendar/event/update" }
 	return "/v1/calendar/event/create"
+}
+
+func calendarNavClass(selected bool) string {
+	if selected { return "flex items-center gap-1 rounded-lg bg-zinc-100 text-zinc-950" }
+	return "flex items-center gap-1 rounded-lg text-zinc-700 hover:bg-zinc-50"
 }
