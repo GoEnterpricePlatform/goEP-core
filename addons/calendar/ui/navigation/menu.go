@@ -7,6 +7,7 @@ import sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modu
 var AdminMenu = []sharedNavigation.Item{
 	{
 		Title:      "Calendario",
+		TitleKey:   "calendar.title",
 		Href:       "/v1/calendar/",
 		ActivePage: "overview",
 	},

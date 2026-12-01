@@ -1,0 +1,14 @@
+{
+  "module.communication.name": {"other": "Communication"},
+  "module.communication.summary": {"other": "Chat · Channels · Direct Messages · Conversations"},
+  "communication.module_name": {"other": "Communication"},
+  "communication.nav.overview": {"other": "Overview"},
+  "communication.nav.example_group": {"other": "Example group"},
+  "communication.nav.example_child": {"other": "Example child"},
+  "communication.overview.title": {"other": "Overview"},
+  "communication.overview.description": {"other": "Your communication dashboard is ready."},
+  "communication.example_group.title": {"other": "Example group"},
+  "communication.example_group.description": {"other": "Add the content for this dashboard section here."},
+  "communication.example_child.title": {"other": "Example child"},
+  "communication.example_child.description": {"other": "Add the content for this dashboard page here."}
+}

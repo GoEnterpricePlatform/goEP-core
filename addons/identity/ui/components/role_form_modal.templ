@@ -1,5 +1,7 @@
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 templ RoleFormModal() {
 
 	@Modal(
@@ -15,13 +17,13 @@ templ RoleFormModal() {
 				<span
 					data-show="$role_form.id == ''"
 				>
-					Create role
+					{ i18n.T(ctx, "identity.roles.create_role") }
 				</span>
 
 				<span
 					data-show="$role_form.id != ''"
 				>
-					Edit role
+					{ i18n.T(ctx, "identity.roles.edit_role") }
 				</span>
 
 			</h2>
@@ -31,13 +33,13 @@ templ RoleFormModal() {
 				<span
 					data-show="$role_form.id == ''"
 				>
-					Create a new role for your application.
+					{ i18n.T(ctx, "identity.roles.create_role_description") }
 				</span>
 
 				<span
 					data-show="$role_form.id != ''"
 				>
-					Update the selected role.
+					{ i18n.T(ctx, "identity.roles.edit_role_description") }
 				</span>
 
 			</p>
@@ -47,14 +49,14 @@ templ RoleFormModal() {
 				<label
 					class="mb-1.5 block text-sm font-medium text-zinc-700"
 				>
-					Name
+					{ i18n.T(ctx, "identity.roles.name") }
 				</label>
 
 				<input
 					type="text"
 					class="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black"
 					data-bind:role_form.name
-					placeholder="Enter role name"
+					placeholder={ i18n.T(ctx, "identity.roles.name_placeholder") }
 					data-attr="$is_loading"
 				/>
 
@@ -84,7 +86,7 @@ templ RoleFormModal() {
 						$error = '';
 					"
 				>
-					Cancel
+					{ i18n.T(ctx, "identity.common.cancel") }
 				</button>
 
 				<button
@@ -107,20 +109,20 @@ templ RoleFormModal() {
 					>
 						<span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
 
-						<span>Saving...</span>
+						<span>{ i18n.T(ctx, "identity.common.saving") }</span>
 					</span>
 
 					<span
 						data-show="!$is_loading && $role_form.id == ''"
 					>
-						Create
+						{ i18n.T(ctx, "identity.roles.create") }
 					</span>
 
 					<span
 						data-show="!$is_loading && $role_form.id != ''"
 						style="display: none;"
 					>
-						Update
+						{ i18n.T(ctx, "identity.roles.update") }
 					</span>
 
 				</button>

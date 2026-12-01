@@ -18,7 +18,7 @@ func (h Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		sse := datastar.NewSSE(w, r)
 
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      "Invalid request",
+			"error":      translateRoleError(r.Context(), "Invalid request"),
 			"is_loading": false,
 		})
 		return
@@ -30,7 +30,7 @@ func (h Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if id == "" {
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      "Role ID is required",
+			"error":      translateRoleError(r.Context(), "Role ID is required"),
 			"is_loading": false,
 		})
 
@@ -39,7 +39,7 @@ func (h Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.RoleSrv.Delete(context.Background(), id); err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      sharedC.UiErrorResp(err),
+			"error":      translateRoleError(r.Context(), sharedC.UiErrorResp(err)),
 			"is_loading": false,
 		})
 

@@ -7,15 +7,17 @@ import sharedNavigation "github.com/GoEnterpricePlatform/goEP-core/internal/modu
 var AdminMenu = []sharedNavigation.Item{
 	{
 		Title:      "Overview",
+		TitleKey:   "communication.nav.overview",
 		Href:       "/v1/communication/",
 		ActivePage: "overview",
 	},
 	{
 		Title:      "Example group",
+		TitleKey:   "communication.nav.example_group",
 		Href:       "/v1/communication/example-group",
 		ActivePage: "example-group",
 		Children: []sharedNavigation.Item{
-			{Title: "Example child", Href: "/v1/communication/example", ActivePage: "example"},
+			{Title: "Example child", TitleKey: "communication.nav.example_child", Href: "/v1/communication/example", ActivePage: "example"},
 		},
 	},
 }

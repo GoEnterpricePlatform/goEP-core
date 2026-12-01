@@ -6,6 +6,7 @@ import (
 
 	appConfig "github.com/GoEnterpricePlatform/goEP-core/internal/config"
 	backendModules "github.com/GoEnterpricePlatform/goEP-core/internal/modules/backend"
+	modulei18n "github.com/GoEnterpricePlatform/goEP-core/internal/modules/i18n"
 
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/middlewares"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/back/api/middlewares/logger"
@@ -26,9 +27,14 @@ func New() http.Handler {
 	zapLogger := logger.NewHttpLogger(appEnvs.AppEnv)
 
 	corsLogger := middlewares.CorsMiddleware(appEnvs.AllowedOrigins)
+	localeManager, err := modulei18n.NewManager()
+	if err != nil {
+		log.Fatalf("initialize translations: %v", err)
+	}
+	mux.Handle("POST /language", localeManager.LanguageHandler())
 
 	// Add global middlewares, the order matters (logger → CORS → router)
-	apiHandler := zapLogger.Middleware(corsLogger(mux))
+	apiHandler := zapLogger.Middleware(corsLogger(localeManager.Middleware(mux)))
 
 	// Api version
 	// Note: all subsequent handlers should also be registered using v1
@@ -42,7 +48,7 @@ func New() http.Handler {
 	templateV1 := http.NewServeMux()
 	mux.Handle("/v1/", http.StripPrefix("/v1", templateV1))
 
-	_, err := backendModules.Initialize(backendModules.Config{
+	_, err = backendModules.Initialize(backendModules.Config{
 		Flavor:     backendModules.FlavorLite,
 		AppEnvs:    appEnvs,
 		AppClients: appClients,

@@ -1,6 +1,9 @@
 package components
 
-import "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+import (
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 templ RoleRow(role *domain.Role) {
 	<tr id={ "role-row-" + role.ID } class="transition-colors hover:bg-zinc-50">
@@ -8,13 +11,13 @@ templ RoleRow(role *domain.Role) {
 		<td class="px-5 py-4"><span class="font-medium text-black">{ role.Name }</span></td>
 		<td class="px-5 py-4">
 			<div class="flex items-center justify-end">
-				<button type="button" popovertarget={ "role-actions-" + role.ID } aria-label={ "More actions for " + role.Name } class="inline-flex size-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+				<button type="button" popovertarget={ "role-actions-" + role.ID } aria-label={ i18n.T(ctx, "identity.users.more_actions") + " " + role.Name } class="inline-flex size-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
 					<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="size-5 fill-current"><circle cx="4" cy="10" r="1.5"></circle><circle cx="10" cy="10" r="1.5"></circle><circle cx="16" cy="10" r="1.5"></circle></svg>
 				</button>
 				<div id={ "role-actions-" + role.ID } popover="auto" class="user-actions-popover z-50 min-w-48 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg">
-					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$role_form.id = `" + role.ID + "`; $role_form.name = `" + role.Name + "`; $error = ''; $modal.domain = 'role'; $modal.action = 'form'; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>Edit</button>
-					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$role_form.id = `" + role.ID + "`; $role_form.name = `" + role.Name + "`; $error = ''; $modal.domain = 'role'; $modal.action = 'delete'; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>Delete</button>
-					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$permission_assignment.role_id = '" + role.ID + "'; $permission_filter.module = ''; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>Assign permissions</button>
+					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$role_form.id = `" + role.ID + "`; $role_form.name = `" + role.Name + "`; $error = ''; $modal.domain = 'role'; $modal.action = 'form'; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>{ i18n.T(ctx, "identity.roles.edit") }</button>
+					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$role_form.id = `" + role.ID + "`; $role_form.name = `" + role.Name + "`; $error = ''; $modal.domain = 'role'; $modal.action = 'delete'; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>{ i18n.T(ctx, "identity.roles.delete") }</button>
+					<button type="button" class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" data-on:click={ "$permission_assignment.role_id = '" + role.ID + "'; $permission_filter.module = ''; document.getElementById('role-actions-" + role.ID + "').hidePopover()" }>{ i18n.T(ctx, "identity.roles.assign_permissions") }</button>
 				</div>
 			</div>
 		</td>

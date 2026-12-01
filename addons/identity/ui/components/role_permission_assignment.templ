@@ -1,25 +1,28 @@
 package components
 
-import "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+import (
+	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 templ RolePermissionAssignmentDialog(role *domain.Role, groups []PermissionGroup) {
 	@Modal("role-permissions-" + role.ID, "$permission_assignment.role_id == '" + role.ID + "'", "w-[760px]") {
 			<div class="w-full rounded-xl bg-white p-5 text-left shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:p-7">
-				<h2 id={ "role-permissions-title-" + role.ID } class="text-lg font-semibold text-zinc-900">Assign permissions</h2>
+				<h2 id={ "role-permissions-title-" + role.ID } class="text-lg font-semibold text-zinc-900">{ i18n.T(ctx, "identity.roles.assign_permissions") }</h2>
 				<p class="mt-1 break-all text-sm text-zinc-600">{ role.Name }</p>
 				<form method="POST" action={ "/v1/goep-admin/roles/" + role.ID + "/permissions" } class="mt-5 border-t border-zinc-100 pt-5">
 					<fieldset>
-						<legend class="text-sm font-semibold text-zinc-900">Permissions</legend>
-						<p id={ "role-permissions-help-" + role.ID } class="mt-1 text-sm text-zinc-500">Choose a module to review its permissions. Saving replaces this role's current permissions.</p>
+						<legend class="text-sm font-semibold text-zinc-900">{ i18n.T(ctx, "identity.roles.permissions") }</legend>
+						<p id={ "role-permissions-help-" + role.ID } class="mt-1 text-sm text-zinc-500">{ i18n.T(ctx, "identity.roles.permissions_help") }</p>
 						if len(groups) == 0 {
-							<p class="mt-4 text-sm text-zinc-500">No permissions are available.</p>
+							<p class="mt-4 text-sm text-zinc-500">{ i18n.T(ctx, "identity.roles.no_permissions") }</p>
 						} else {
-							<label for={ "permission-module-" + role.ID } class="mb-1.5 mt-4 block text-sm font-medium text-zinc-700">Module</label>
+							<label for={ "permission-module-" + role.ID } class="mb-1.5 mt-4 block text-sm font-medium text-zinc-700">{ i18n.T(ctx, "identity.roles.module") }</label>
 							<div class="relative max-w-sm">
 								<select id={ "permission-module-" + role.ID } data-bind:permission_filter.module class="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200" aria-describedby={ "role-permissions-help-" + role.ID }>
-									<option value="">All modules</option>
+									<option value="">{ i18n.T(ctx, "identity.roles.all_modules") }</option>
 									for _, group := range groups {
-										<option value={ group.Module }>{ group.Module }</option>
+										<option value={ group.Module }>{ permissionModuleTitle(ctx, group.Module) }</option>
 									}
 								</select>
 								<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path></svg>
@@ -27,7 +30,7 @@ templ RolePermissionAssignmentDialog(role *domain.Role, groups []PermissionGroup
 							<div class="mt-4 space-y-4">
 								for _, group := range groups {
 									<section data-show={ "$permission_filter.module == '' || $permission_filter.module == '" + group.Module + "'" } class="rounded-xl border border-zinc-200 p-4">
-										<h3 class="mb-3 text-sm font-semibold capitalize text-zinc-900">{ group.Module }</h3>
+										<h3 class="mb-3 text-sm font-semibold capitalize text-zinc-900">{ permissionModuleTitle(ctx, group.Module) }</h3>
 										<div class="grid grid-cols-1 gap-2 md:grid-cols-2">
 											for _, permission := range group.Permissions {
 												<label for={ "assign-permission-" + role.ID + "-" + permission.ID } class="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50">
@@ -36,7 +39,7 @@ templ RolePermissionAssignmentDialog(role *domain.Role, groups []PermissionGroup
 													} else {
 														<input id={ "assign-permission-" + role.ID + "-" + permission.ID } type="checkbox" name="permission_ids" value={ permission.ID } aria-describedby={ "role-permissions-help-" + role.ID } class="size-4 shrink-0 rounded border-zinc-400 accent-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"/>
 													}
-													<span class="min-w-0 break-all font-medium">{ permission.Name }</span>
+													<span class="min-w-0 break-all font-medium">{ permissionTitle(ctx, permission.Name) }</span>
 												</label>
 											}
 										</div>
@@ -46,8 +49,8 @@ templ RolePermissionAssignmentDialog(role *domain.Role, groups []PermissionGroup
 						}
 					</fieldset>
 					<div class="mt-6 flex flex-wrap justify-end gap-2.5">
-						<button type="button" data-on:click="$permission_assignment.role_id = ''; $permission_filter.module = ''" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Cancel</button>
-						<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Save permissions</button>
+						<button type="button" data-on:click="$permission_assignment.role_id = ''; $permission_filter.module = ''" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.common.cancel") }</button>
+						<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.roles.save_permissions") }</button>
 					</div>
 				</form>
 			</div>

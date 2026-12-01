@@ -1,5 +1,7 @@
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 func activeClass(activePage string, page string) string {
 	if activePage == page {
 		return "bg-black text-white"
@@ -26,28 +28,28 @@ templ Header(activePage string) {
 					href="/landing"
 					class={ "rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, "landing") }
 				>
-					Landing
+					{ i18n.T(ctx, "web.nav.landing") }
 				</a>
 
 				<a
 					href="/about_us"
 					class={ "rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, "about_us") }
 				>
-					About Us
+					{ i18n.T(ctx, "web.nav.about") }
 				</a>
 
 				<a
 					href="/blog"
 					class={ "rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, "blog") }
 				>
-					Blog
+					{ i18n.T(ctx, "web.nav.blog") }
 				</a>
 
 				<a
 					href="/contact"
 					class={ "rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, "contact") }
 				>
-					Contact
+					{ i18n.T(ctx, "web.nav.contact") }
 				</a>
 
 			</nav>

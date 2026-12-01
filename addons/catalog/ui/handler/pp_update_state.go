@@ -9,6 +9,7 @@ import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/catalog/ui/components"
 	variationDomain "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/variations/domain"
 	frontCore "github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/core"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 	"github.com/starfederation/datastar-go/datastar"
 )
 
@@ -78,7 +79,7 @@ func (h *Handler) GeneratePaddlePlanItems(w http.ResponseWriter, r *http.Request
 		for _, optionID := range combination {
 			parts = append(parts, labels[optionID])
 		}
-		label := "Single plan"
+		label := i18n.T(r.Context(), "catalog.paddle.single_plan")
 		if len(parts) > 0 {
 			label = strings.Join(parts, " / ")
 		}
@@ -141,7 +142,7 @@ func (h *Handler) mutatePaddlePlanFeature(w http.ResponseWriter, r *http.Request
 				}
 			}
 		}
-		label := "Single plan"
+		label := i18n.T(r.Context(), "catalog.paddle.single_plan")
 		if len(parts) > 0 {
 			label = strings.Join(parts, " / ")
 		}

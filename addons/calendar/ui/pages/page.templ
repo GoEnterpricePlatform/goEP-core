@@ -1,15 +1,18 @@
 package pages
 
-import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+import (
+	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
+	sharedi18n "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 // CalendarPage is the standalone fallback page for the module's dashboard.
 templ CalendarPage(data CalendarPageData) {
 	<!DOCTYPE html>
-	<html lang="es">
+	<html lang={ sharedi18n.Locale(ctx) }>
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<title>Calendario | GoEP</title>
+			<title>{ sharedi18n.T(ctx, "calendar.page_title") }</title>
 			<link href={ resources.StaticPath("css/app.css") } rel="stylesheet" type="text/css"/>
 		</head>
 		<body class="min-h-screen bg-white text-zinc-900 antialiased">

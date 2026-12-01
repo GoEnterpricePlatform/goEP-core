@@ -1,0 +1,14 @@
+{
+  "module.communication.name": {"other": "Comunicación"},
+  "module.communication.summary": {"other": "Chat · Canales · Mensajes directos · Conversaciones"},
+  "communication.module_name": {"other": "Comunicación"},
+  "communication.nav.overview": {"other": "Resumen"},
+  "communication.nav.example_group": {"other": "Grupo de ejemplo"},
+  "communication.nav.example_child": {"other": "Página de ejemplo"},
+  "communication.overview.title": {"other": "Resumen"},
+  "communication.overview.description": {"other": "El panel de comunicación está listo."},
+  "communication.example_group.title": {"other": "Grupo de ejemplo"},
+  "communication.example_group.description": {"other": "Agrega aquí el contenido de esta sección del panel."},
+  "communication.example_child.title": {"other": "Página de ejemplo"},
+  "communication.example_child.description": {"other": "Agrega aquí el contenido de esta página del panel."}
+}

@@ -11,6 +11,7 @@ import (
 	variationPort "github.com/GoEnterpricePlatform/goEP-core/addons/catalog/variations/port"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 	"github.com/a-h/templ"
 )
 
@@ -65,7 +66,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 	if activePage == "variations" {
 		variations, err := h.VariationSrv.GetAllVariationsWithOptions(r.Context())
 		if err != nil {
-			content = pages.CatalogVariationsContent(nil, err.Error())
+			content = pages.CatalogVariationsContent(nil, i18n.T(r.Context(), "catalog.errors.load_failed"))
 		} else {
 			content = pages.CatalogVariationsContent(variations, "")
 		}
@@ -73,31 +74,31 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 		variations, err := h.VariationSrv.GetAllVariationsWithOptions(r.Context())
 		loadError := ""
 		if err != nil {
-			loadError = err.Error()
+			loadError = i18n.T(r.Context(), "catalog.errors.load_failed")
 		}
 		content = pages.CatalogPaddlePlanFormPage(nil, variations, loadError)
 	} else if strings.HasPrefix(activePage, "paddle-plans/") && strings.HasSuffix(activePage, "/edit") {
 		id := strings.TrimSuffix(strings.TrimPrefix(activePage, "paddle-plans/"), "/edit")
 		plan, planErr := h.PaddlePlanSrv.Get(r.Context(), id)
 		if planErr != nil {
-			content = pages.CatalogPaddlePlansPage(nil, planErr.Error())
+			content = pages.CatalogPaddlePlansPage(nil, i18n.T(r.Context(), "catalog.errors.load_failed"))
 		} else {
 			variations, variationErr := h.VariationSrv.GetAllVariationsWithOptions(r.Context())
 			loadError := ""
 			if variationErr != nil {
-				loadError = variationErr.Error()
+				loadError = i18n.T(r.Context(), "catalog.errors.load_failed")
 			}
 			content = pages.CatalogPaddlePlanFormPage(plan, variations, loadError)
 		}
 	} else if activePage == "paddle-plans" {
 		plans, _, _, err := h.PaddlePlanSrv.GetAll(r.Context(), 100, 1)
 		if err != nil {
-			content = pages.CatalogPaddlePlansPage(nil, err.Error())
+			content = pages.CatalogPaddlePlansPage(nil, i18n.T(r.Context(), "catalog.errors.load_failed"))
 		} else {
 			content = pages.CatalogPaddlePlansPage(plans, "")
 		}
 	} else if activePage == "polar-plans" {
-		content = pages.CatalogPlaceholderContent(pages.SectionTitle(activePage))
+		content = pages.CatalogPlaceholderContent("catalog.polar.title")
 	} else {
 		content = pages.CatalogGeneralContent()
 	}

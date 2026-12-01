@@ -1,41 +1,43 @@
 
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 templ OptionFormModal() {
 	@Modal("catalog-option-form-modal", "$modal.domain == 'option' && $modal.action == 'form'") {
 		<div class="w-full max-w-md mx-auto rounded-xl bg-white p-7 shadow-[0_20px_50px_rgba(0,0,0,0.25)]">
 
 			<h2 class="mb-2 text-[22px] font-semibold text-zinc-900">
-				<span data-show="$option_form.id == ''">Create option</span>
-				<span data-show="$option_form.id != ''" style="display:none">Edit option</span>
+				<span data-show="$option_form.id == ''">{ i18n.T(ctx, "catalog.options.create_title") }</span>
+				<span data-show="$option_form.id != ''" style="display:none">{ i18n.T(ctx, "catalog.options.edit_title") }</span>
 			</h2>
 
 			<p class="mb-6 text-sm text-zinc-500">
-				Variation: <span data-text="$option_form.variation_name"></span>
+				{ i18n.T(ctx, "catalog.options.variation") }: <span data-text="$option_form.variation_name"></span>
 			</p>
 
 			<div class="mb-5">
 				<label class="mb-1.5 block text-sm font-medium text-zinc-700">
-					Label
+					{ i18n.T(ctx, "catalog.options.label") }
 				</label>
 				<input
 					type="text"
 					class="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black"
 					data-bind:option_form.label
-					placeholder="e.g. Yearly"
+					placeholder={ i18n.T(ctx, "catalog.options.label_placeholder") }
 					data-attr:disabled="$is_loading"
 				/>
 			</div>
 
 			<div class="mb-5">
 				<label class="mb-1.5 block text-sm font-medium text-zinc-700">
-					Value
+					{ i18n.T(ctx, "catalog.options.value") }
 				</label>
 				<input
 					type="text"
 					class="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-black focus:ring-1 focus:ring-black"
 					data-bind:option_form.value
-					placeholder="Optional"
+					placeholder={ i18n.T(ctx, "catalog.options.optional") }
 					data-attr:disabled="$is_loading"
 				/>
 			</div>
@@ -55,7 +57,7 @@ templ OptionFormModal() {
 					data-attr:disabled="$is_loading"
 					data-on:click="$modal.domain = ''; $modal.action = ''; $option_form.id = ''; $option_form.label = ''; $option_form.value = ''; $error = '';"
 				>
-					Cancel
+					{ i18n.T(ctx, "catalog.common.cancel") }
 				</button>
 
 				<button
@@ -65,15 +67,15 @@ templ OptionFormModal() {
 					data-on:click="$error = ''; $is_loading = true; $option_form.id == '' ? @post('/v1/catalog/variations/' + $option_form.variation_id + '/options') : @put('/v1/catalog/variations/' + $option_form.variation_id + '/options/' + $option_form.id)"
 				>
 					<span data-show="$is_loading" style="display:none">
-						Saving...
+						{ i18n.T(ctx, "catalog.common.saving") }
 					</span>
 
 					<span data-show="!$is_loading && $option_form.id == ''">
-						Create
+						{ i18n.T(ctx, "catalog.common.create") }
 					</span>
 
 					<span data-show="!$is_loading && $option_form.id != ''" style="display:none">
-						Update
+						{ i18n.T(ctx, "catalog.common.update") }
 					</span>
 				</button>
 			</div>

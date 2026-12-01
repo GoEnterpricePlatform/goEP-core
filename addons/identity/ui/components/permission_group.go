@@ -1,11 +1,13 @@
 package components
 
 import (
+	"context"
 	"sort"
 	"strings"
 
 	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	roleDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 type PermissionGroup struct {
@@ -44,4 +46,20 @@ func roleHasPermission(role *roleDomain.Role, permissionID string) bool {
 		}
 	}
 	return false
+}
+
+func permissionModuleTitle(ctx context.Context, module string) string {
+	key := "module." + module + ".name"
+	if title := i18n.T(ctx, key); title != key {
+		return title
+	}
+	return strings.ToUpper(module[:1]) + module[1:]
+}
+
+func permissionTitle(ctx context.Context, name string) string {
+	key := "identity.permission." + strings.NewReplacer(".", "_", "-", "_").Replace(name)
+	if title := i18n.T(ctx, key); title != key {
+		return title
+	}
+	return name
 }

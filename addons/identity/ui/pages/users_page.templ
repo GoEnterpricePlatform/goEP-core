@@ -5,28 +5,29 @@ import (
 
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status string, page, totalPages, total int, prevURL, nextURL string, canAssignRoles, saved bool) {
 	<div data-signals="{user_role_modal: {open_user_id: ''}}">
 	<section class="w-full">
 		<div class="mb-6">
-			<h1 class="text-2xl font-bold tracking-tight text-black">Users</h1>
-			<p class="mt-1.5 text-sm text-zinc-500">Review accounts, filter by role or status, and control access.</p>
+			<h1 class="text-2xl font-bold tracking-tight text-black">{ i18n.T(ctx, "identity.users.title") }</h1>
+			<p class="mt-1.5 text-sm text-zinc-500">{ i18n.T(ctx, "identity.users.description") }</p>
 		</div>
 		if saved {
-			<p role="status" class="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">User roles updated successfully.</p>
+			<p role="status" class="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{ i18n.T(ctx, "identity.users.roles_saved") }</p>
 		}
 		<form method="GET" action="/v1/goep-admin/users" class="mb-5 grid grid-cols-1 items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1fr)_minmax(10rem,0.7fr)_minmax(9rem,0.6fr)_auto_auto]">
 			<div>
-				<label for="user-search" class="mb-1.5 block text-sm font-medium text-zinc-700">Search</label>
-				<input id="user-search" name="q" type="search" value={ query } placeholder="Email" class="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200"/>
+				<label for="user-search" class="mb-1.5 block text-sm font-medium text-zinc-700">{ i18n.T(ctx, "identity.users.search") }</label>
+				<input id="user-search" name="q" type="search" value={ query } placeholder={ i18n.T(ctx, "identity.users.email") } class="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200"/>
 			</div>
 			<div>
-				<label for="user-role" class="mb-1.5 block text-sm font-medium text-zinc-700">Role</label>
+				<label for="user-role" class="mb-1.5 block text-sm font-medium text-zinc-700">{ i18n.T(ctx, "identity.users.role") }</label>
 				<div class="relative">
 					<select id="user-role" name="role" class="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200">
-						<option value="">All roles</option>
+						<option value="">{ i18n.T(ctx, "identity.users.all_roles") }</option>
 						for _, role := range roles {
 							if role.ID == roleID {
 								<option value={ role.ID } selected>{ role.Name }</option>
@@ -41,20 +42,20 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 				</div>
 			</div>
 			<div>
-				<label for="user-status" class="mb-1.5 block text-sm font-medium text-zinc-700">Status</label>
+				<label for="user-status" class="mb-1.5 block text-sm font-medium text-zinc-700">{ i18n.T(ctx, "identity.users.status") }</label>
 				<div class="relative">
 					<select id="user-status" name="status" class="w-full appearance-none rounded-lg border border-zinc-300 bg-white py-2.5 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200">
-						<option value="">All statuses</option>
+						<option value="">{ i18n.T(ctx, "identity.users.all_statuses") }</option>
 						if status == "active" {
-							<option value="active" selected>Active</option>
+							<option value="active" selected>{ i18n.T(ctx, "identity.users.active") }</option>
 						} else {
-							<option value="active">Active</option>
+							<option value="active">{ i18n.T(ctx, "identity.users.active") }</option>
 						}
 						if status == "inactive" {
-							<option value="inactive" selected>Inactive</option>
+							<option value="inactive" selected>{ i18n.T(ctx, "identity.users.inactive") }</option>
 						} else {
 
-							<option value="inactive">Inactive</option>
+							<option value="inactive">{ i18n.T(ctx, "identity.users.inactive") }</option>
 						}
 					</select>
 					<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500">
@@ -62,33 +63,33 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 					</svg>
 				</div>
 			</div>
-			<button type="submit" class="min-h-11 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Filter</button>
-			<a href="/v1/goep-admin/users" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Clear</a>
+			<button type="submit" class="min-h-11 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.filter") }</button>
+			<a href="/v1/goep-admin/users" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.clear") }</a>
 		</form>
 		<div class="mb-3 flex items-center justify-between gap-3">
-			<p class="text-sm text-zinc-500">{ strconv.Itoa(total) } users</p>
+			<p class="text-sm text-zinc-500">{ strconv.Itoa(total) } { i18n.T(ctx, "identity.users.users_count") }</p>
 			if total > 0 {
-				<p class="text-sm text-zinc-500">Page { strconv.Itoa(page) } of { strconv.Itoa(totalPages) }</p>
+				<p class="text-sm text-zinc-500">{ i18n.T(ctx, "identity.users.page") } { strconv.Itoa(page) } { i18n.T(ctx, "identity.users.of") } { strconv.Itoa(totalPages) }</p>
 			}
 		</div>
 		if len(users) == 0 {
 			<div class="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
-				<p class="text-sm font-medium text-zinc-900">No users found</p>
-				<p class="mt-1 text-sm text-zinc-500">Try another search or change the filters.</p>
+				<p class="text-sm font-medium text-zinc-900">{ i18n.T(ctx, "identity.users.empty_title") }</p>
+				<p class="mt-1 text-sm text-zinc-500">{ i18n.T(ctx, "identity.users.empty_description") }</p>
 			</div>
 		} else {
-			<div tabindex="0" role="region" aria-label="Users table" class="overflow-x-auto rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+			<div tabindex="0" role="region" aria-label={ i18n.T(ctx, "identity.users.table") } class="overflow-x-auto rounded-xl border border-zinc-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
 				<table class="w-full min-w-[720px] border-collapse text-left text-sm">
-					<caption class="sr-only">System users and their access status</caption>
+					<caption class="sr-only">{ i18n.T(ctx, "identity.users.table_caption") }</caption>
 					<thead class="bg-zinc-50 text-xs font-semibold uppercase tracking-wide text-zinc-500">
 						<tr>
-							<th scope="col" class="px-4 py-3">Email</th>
-							<th scope="col" class="px-4 py-3">Role</th>
-							<th scope="col" class="px-4 py-3">Status</th>
-							<th scope="col" class="px-4 py-3">Created</th>
-							<th scope="col" class="px-4 py-3">Access</th>
+							<th scope="col" class="px-4 py-3">{ i18n.T(ctx, "identity.users.email") }</th>
+							<th scope="col" class="px-4 py-3">{ i18n.T(ctx, "identity.users.role") }</th>
+							<th scope="col" class="px-4 py-3">{ i18n.T(ctx, "identity.users.status") }</th>
+							<th scope="col" class="px-4 py-3">{ i18n.T(ctx, "identity.users.created") }</th>
+							<th scope="col" class="px-4 py-3">{ i18n.T(ctx, "identity.users.access") }</th>
 							if canAssignRoles {
-								<th scope="col" class="px-4 py-3 text-right">Actions</th>
+								<th scope="col" class="px-4 py-3 text-right">{ i18n.T(ctx, "identity.users.actions") }</th>
 							}
 						</tr>
 					</thead>
@@ -98,7 +99,7 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 								<th scope="row" class="max-w-[22rem] break-all px-4 py-4 font-medium text-zinc-900">{ user.Email }</th>
 								<td class="px-4 py-4">
 									if len(user.Roles) == 0 {
-										<span class="text-zinc-400">No role</span>
+										<span class="text-zinc-400">{ i18n.T(ctx, "identity.users.no_role") }</span>
 									} else {
 										<div class="flex flex-wrap gap-1.5">
 											for _, role := range user.Roles {
@@ -109,53 +110,53 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 								</td>
 								<td class="px-4 py-4">
 									if user.Active {
-										<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Active</span>
+										<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">{ i18n.T(ctx, "identity.users.active") }</span>
 									} else {
-										<span class="inline-flex rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">Inactive</span>
+										<span class="inline-flex rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">{ i18n.T(ctx, "identity.users.inactive") }</span>
 									}
 								</td>
 								<td class="whitespace-nowrap px-4 py-4 text-zinc-500">{ user.CreatedAt }</td>
 								<td class="px-4 py-4">
 									if user.CanToggle {
 										if user.Active {
-											<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit="return confirm('Deactivate this user?')">
+										<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit={ templ.JSFuncCall("confirm", i18n.T(ctx, "identity.users.confirm_deactivate")) }>
 												<input type="hidden" name="active" value="false"/>
 												<input type="hidden" name="q" value={ query }/>
 												<input type="hidden" name="role" value={ roleID }/>
 												<input type="hidden" name="status" value={ status }/>
 												<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
-												<button type="submit" class="min-h-10 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Deactivate</button>
+												<button type="submit" class="min-h-10 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.deactivate") }</button>
 											</form>
 										} else {
-											<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit="return confirm('Activate this user?')">
+											<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/status" } onsubmit={ templ.JSFuncCall("confirm", i18n.T(ctx, "identity.users.confirm_activate")) }>
 												<input type="hidden" name="active" value="true"/>
 												<input type="hidden" name="q" value={ query }/>
 												<input type="hidden" name="role" value={ roleID }/>
 												<input type="hidden" name="status" value={ status }/>
 												<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
-												<button type="submit" class="min-h-10 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Activate</button>
+												<button type="submit" class="min-h-10 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.activate") }</button>
 											</form>
 										}
 									} else {
 										if user.IsCurrentUser {
-											<span class="text-xs text-zinc-400">Current user</span>
+											<span class="text-xs text-zinc-400">{ i18n.T(ctx, "identity.users.current_user") }</span>
 										} else {
-											<span class="text-xs text-zinc-400">No permission</span>
+												<span class="text-xs text-zinc-400">{ i18n.T(ctx, "identity.users.no_permission") }</span>
 										}
 									}
 								</td>
 								if canAssignRoles {
 									<td class="whitespace-nowrap px-4 py-4 text-right">
-										<button type="button" popovertarget={ "user-actions-" + user.ID } aria-label={ "More actions for " + user.Email } class="inline-flex size-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+										<button type="button" popovertarget={ "user-actions-" + user.ID } aria-label={ i18n.T(ctx, "identity.users.more_actions") + " " + user.Email } class="inline-flex size-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
 											<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" class="size-5 fill-current">
 												<circle cx="4" cy="10" r="1.5"></circle><circle cx="10" cy="10" r="1.5"></circle><circle cx="16" cy="10" r="1.5"></circle>
 											</svg>
 										</button>
 										<div id={ "user-actions-" + user.ID } popover="auto" class="user-actions-popover z-50 min-w-44 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg">
 											if user.IsCurrentUser {
-												<span class="block rounded-lg px-3 py-2.5 text-sm text-zinc-400">You cannot change your own roles</span>
+												<span class="block rounded-lg px-3 py-2.5 text-sm text-zinc-400">{ i18n.T(ctx, "identity.users.cannot_change_own_roles") }</span>
 											} else {
-										<button type="button" data-on:click={ "$user_role_modal.open_user_id = '" + user.ID + "'; document.getElementById('user-actions-" + user.ID + "').hidePopover()" } class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Assign roles</button>
+											<button type="button" data-on:click={ "$user_role_modal.open_user_id = '" + user.ID + "'; document.getElementById('user-actions-" + user.ID + "').hidePopover()" } class="block min-h-10 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.assign_roles") }</button>
 											}
 										</div>
 										if !user.IsCurrentUser {
@@ -168,16 +169,16 @@ templ UsersContent(users []UserItem, roles []*domain.Role, query, roleID, status
 					</tbody>
 				</table>
 			</div>
-			<nav aria-label="User pages" class="mt-5 flex flex-wrap items-center justify-between gap-3">
+			<nav aria-label={ i18n.T(ctx, "identity.users.pages") } class="mt-5 flex flex-wrap items-center justify-between gap-3">
 				if page > 1 {
-					<a href={ templ.URL(prevURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Previous</a>
+					<a href={ templ.URL(prevURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.previous") }</a>
 				} else {
-					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">Previous</span>
+					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">{ i18n.T(ctx, "identity.users.previous") }</span>
 				}
 				if page < totalPages {
-					<a href={ templ.URL(nextURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Next</a>
+					<a href={ templ.URL(nextURL) } class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.next") }</a>
 				} else {
-					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">Next</span>
+					<span aria-disabled="true" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-400">{ i18n.T(ctx, "identity.users.next") }</span>
 				}
 			</nav>
 		}
@@ -192,7 +193,7 @@ templ RoleAssignmentDialog(user UserItem, roles []*domain.Role, query, roleID, s
 		"w-[640px]",
 	) {
 		<div class="w-full rounded-xl bg-white p-5 text-left shadow-[0_20px_50px_rgba(0,0,0,0.25)] sm:p-7">
-			<h2 id={ "role-assignment-title-" + user.ID } class="text-lg font-semibold text-zinc-900">Assign roles</h2>
+			<h2 id={ "role-assignment-title-" + user.ID } class="text-lg font-semibold text-zinc-900">{ i18n.T(ctx, "identity.users.assign_roles") }</h2>
 			<p class="mt-1 break-all text-sm text-zinc-600">{ user.Email }</p>
 			<form method="POST" action={ "/v1/goep-admin/users/" + user.ID + "/roles" } class="mt-5 border-t border-zinc-100 pt-5">
 				<input type="hidden" name="q" value={ query }/>
@@ -200,10 +201,10 @@ templ RoleAssignmentDialog(user UserItem, roles []*domain.Role, query, roleID, s
 				<input type="hidden" name="status" value={ status }/>
 				<input type="hidden" name="page" value={ strconv.Itoa(page) }/>
 				<fieldset>
-					<legend class="text-sm font-semibold text-zinc-900">Roles</legend>
-					<p id={ "role-assignment-help-" + user.ID } class="mt-1 text-sm text-zinc-500">Select all roles this user should have. Saving replaces their current role assignments.</p>
+					<legend class="text-sm font-semibold text-zinc-900">{ i18n.T(ctx, "identity.users.role") }</legend>
+					<p id={ "role-assignment-help-" + user.ID } class="mt-1 text-sm text-zinc-500">{ i18n.T(ctx, "identity.users.assign_roles_help") }</p>
 					if len(roles) == 0 {
-						<p class="mt-4 text-sm text-zinc-500">No roles are available. Create a role in Roles and permissions first.</p>
+						<p class="mt-4 text-sm text-zinc-500">{ i18n.T(ctx, "identity.users.no_roles_available") }</p>
 					} else {
 						<div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
 							for _, role := range roles {
@@ -220,8 +221,8 @@ templ RoleAssignmentDialog(user UserItem, roles []*domain.Role, query, roleID, s
 					}
 				</fieldset>
 				<div class="mt-6 flex flex-wrap justify-end gap-2.5">
-					<button type="button" data-on:click="$user_role_modal.open_user_id = ''" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Cancel</button>
-					<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">Save roles</button>
+					<button type="button" data-on:click="$user_role_modal.open_user_id = ''" class="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.common.cancel") }</button>
+					<button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">{ i18n.T(ctx, "identity.users.save_roles") }</button>
 				</div>
 			</form>
 		</div>

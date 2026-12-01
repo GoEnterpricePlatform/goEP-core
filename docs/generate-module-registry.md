@@ -12,6 +12,7 @@ internal/modules/assets/static_assets_gen.go
 addons/<modulo>/static_assets_gen.go
 addons/<modulo>/database/postgresql/migrations/migrations_gen.go
 internal/modules/migrations/addons_gen.go
+internal/modules/i18n/catalog_gen.go
 ```
 
 Los archivos de migraciones se generan para addons backend que declaran soporte PostgreSQL y tienen al menos una migración `.up.sql`. El registro central guarda sus sistemas de archivos y las dependencias del manifiesto. Todo el código generado queda en el repositorio y Go lo compila dentro de la aplicación. El generador no guarda registros en MongoDB.
@@ -39,7 +40,7 @@ Si creas o eliminas el módulo manualmente, ejecútalo desde la raíz del reposi
 go generate ./internal/modules/backend
 ```
 
-Ese comando encuentra la directiva `//go:generate` de `internal/modules/backend/factories.go`. La directiva ejecuta el subcomando `generate-module-registry` del CLI con `addons/` como entrada. Genera `factories_gen.go`, los registros de assets y, cuando corresponde, los embeds y registro central de migraciones PostgreSQL. No ejecuta las migraciones contra una base de datos.
+Ese comando encuentra la directiva `//go:generate` de `internal/modules/backend/factories.go`. La directiva ejecuta el subcomando `generate-module-registry` del CLI con `addons/` como entrada. Genera `factories_gen.go`, los registros de assets, los catálogos i18n y, cuando corresponde, los embeds y registro central de migraciones PostgreSQL. No ejecuta las migraciones contra una base de datos.
 
 También puedes ejecutar el programa directamente desde la raíz. Sus valores por defecto usan las mismas rutas:
 
@@ -72,6 +73,8 @@ El generador no inspecciona ni genera código para `domain/`, `service/`, `handl
 ## Qué código genera
 
 `factories_gen.go` importa el paquete `config` de cada módulo y crea `NewCompiledRegistry()`. Esa función crea un registro en memoria y llama a `RegisterBackendModule` para módulos backend y `RegisterWebModule` para módulos web.
+
+Para i18n, cada módulo conserva `en.json` y `es.json` en `addons/<modulo>/i18n/`. El generador mantiene allí `messages.go`, que embebe esos archivos, y construye `internal/modules/i18n/catalog_gen.go`, que importa los paquetes i18n encontrados y registra sus mensajes en el manager compartido. `internal/shared/i18n` sigue siendo el motor genérico; `internal/modules/i18n` solo compone los catálogos presentes. El nombre y la descripción de cada módulo para la lista también viven en sus propios catálogos bajo `module.<slug>.name` y `module.<slug>.summary`. Al eliminar un módulo y regenerar, desaparecen también su import y su registro.
 
 Para assets, genera `addons/<modulo>/static_assets_gen.go` junto al código del módulo. Cada archivo embebe solo `static/dist/`. Luego `internal/modules/assets/static_assets_gen.go` crea un mapa que relaciona el nombre del manifiesto con el filesystem embebido del addon. Este paquete separado evita que el servicio estático dependa del paquete de composición backend. En forma simplificada:
 

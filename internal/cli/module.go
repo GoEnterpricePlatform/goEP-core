@@ -20,11 +20,15 @@ var validModuleName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 func CreateModule(args []string) error {
 	flags := flag.NewFlagSet("create-module", flag.ContinueOnError)
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "Usage: go run ./cmd/goep create-module [--summary \"description\"] [--database postgresql|mongo|both|none] [--ui simple|dashboard] [--ui-layout topbar|replace] <module-name>")
-		fmt.Fprintln(flags.Output(), "Example: go run ./cmd/goep create-module --summary \"Sales reports\" sales-reports")
+		fmt.Fprintln(flags.Output(), "Usage: go run ./cmd/goep create-module [--name-en \"Sales reports\"] [--name-es \"Informes de ventas\"] [--summary-en \"Sales reports module\"] [--summary-es \"Módulo de informes de ventas\"] [--database postgresql|mongo|both|none] [--ui simple|dashboard] [--ui-layout topbar|replace] <module-name>")
+		fmt.Fprintln(flags.Output(), "Example: go run ./cmd/goep create-module sales-reports")
 		flags.PrintDefaults()
 	}
-	summary := flags.String("summary", "", "short description written to the module manifest")
+	nameEn := flags.String("name-en", "", "module display name in English (prompted when omitted)")
+	nameEs := flags.String("name-es", "", "module display name in Spanish (prompted when omitted)")
+	summaryEn := flags.String("summary-en", "", "short module description in English (prompted when omitted)")
+	summaryEs := flags.String("summary-es", "", "short module description in Spanish (prompted when omitted)")
+	legacySummary := flags.String("summary", "", "deprecated alias for --summary-en")
 	database := flags.String("database", "", "database provider: postgresql, mongo, both, or none (default: prompt)")
 	ui := flags.String("ui", "", "UI type: simple or dashboard (default: prompt)")
 	uiLayout := flags.String("ui-layout", "", "Show the GOEP CORE top bar: topbar or replace (default: prompt)")
@@ -39,7 +43,29 @@ func CreateModule(args []string) error {
 	if !validModuleName.MatchString(name) {
 		return fmt.Errorf("invalid module name %q: use lowercase letters and numbers separated by single hyphens", name)
 	}
+	if *legacySummary != "" {
+		if *summaryEn != "" && *summaryEn != *legacySummary {
+			return fmt.Errorf("--summary and --summary-en cannot have different values")
+		}
+		*summaryEn = *legacySummary
+	}
 	input := bufio.NewReader(os.Stdin)
+	localizedNameEn, err := chooseModuleText(*nameEn, input, os.Stdout, "Module display name in English", humanizeModuleName(name))
+	if err != nil {
+		return err
+	}
+	localizedNameEs, err := chooseModuleText(*nameEs, input, os.Stdout, "Module display name in Spanish", "")
+	if err != nil {
+		return err
+	}
+	localizedSummaryEn, err := chooseModuleText(*summaryEn, input, os.Stdout, "Module description in English", localizedNameEn+" module")
+	if err != nil {
+		return err
+	}
+	localizedSummaryEs, err := chooseModuleText(*summaryEs, input, os.Stdout, "Module description in Spanish", "")
+	if err != nil {
+		return err
+	}
 	provider, err := chooseDatabaseProvider(*database, input, os.Stdout)
 	if err != nil {
 		return err
@@ -57,11 +83,7 @@ func CreateModule(args []string) error {
 	if err != nil {
 		return fmt.Errorf("find repository root: %w", err)
 	}
-	if *summary == "" {
-		*summary = strings.ReplaceAll(name, "-", " ") + " module"
-	}
-
-	moduleDir, err := createModule(root, name, *summary, provider, uiType, uiPresentation)
+	moduleDir, err := createModule(root, name, localizedNameEn, localizedNameEs, localizedSummaryEn, localizedSummaryEs, provider, uiType, uiPresentation)
 	if err != nil {
 		return fmt.Errorf("create module: %w", err)
 	}
@@ -74,7 +96,7 @@ func CreateModule(args []string) error {
 	if err := templ.Run(); err != nil {
 		return fmt.Errorf("module files were created at %s, but UI template generation failed: %w", moduleDir, err)
 	}
-	fmt.Println("Generating the backend and static asset registries...")
+	fmt.Println("Generating the module, asset, migration, and translation registries...")
 
 	generate := exec.Command("go", "generate", "./internal/modules/backend")
 	generate.Dir = root
@@ -83,8 +105,42 @@ func CreateModule(args []string) error {
 	if err := generate.Run(); err != nil {
 		return fmt.Errorf("module files were created at %s, but registry generation failed: %w", moduleDir, err)
 	}
-	fmt.Printf("Module %q is ready and included in the backend and static asset registries.\n", name)
+	fmt.Printf("Module %q is ready and included in the module, asset, migration, and translation registries.\n", name)
 	return nil
+}
+
+func chooseModuleText(value string, input *bufio.Reader, output *os.File, prompt, defaultValue string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value != "" {
+		return value, nil
+	}
+	if defaultValue != "" {
+		fmt.Fprintf(output, "%s [%s]: ", prompt, defaultValue)
+	} else {
+		fmt.Fprintf(output, "%s: ", prompt)
+	}
+	line, err := input.ReadString('\n')
+	if err != nil && len(line) == 0 {
+		return "", fmt.Errorf("read %s: %w", strings.ToLower(prompt), err)
+	}
+	value = strings.TrimSpace(line)
+	if value == "" {
+		value = defaultValue
+	}
+	if value == "" {
+		return "", fmt.Errorf("%s is required", strings.ToLower(prompt))
+	}
+	return value, nil
+}
+
+func humanizeModuleName(name string) string {
+	words := strings.Fields(strings.ReplaceAll(name, "-", " "))
+	for i, word := range words {
+		if word != "" {
+			words[i] = strings.ToUpper(word[:1]) + word[1:]
+		}
+	}
+	return strings.Join(words, " ")
 }
 
 func chooseUIType(value string, input io.Reader, output *os.File) (string, error) {
@@ -187,7 +243,7 @@ func chooseDatabaseProvider(value string, input io.Reader, output *os.File) (str
 	}
 }
 
-func createModule(root, name, summary, provider, uiType, uiLayout string) (string, error) {
+func createModule(root, name, displayNameEn, displayNameEs, summaryEn, summaryEs, provider, uiType, uiLayout string) (string, error) {
 	addonsDir := filepath.Join(root, "addons")
 	moduleDir := filepath.Join(addonsDir, name)
 	if _, err := os.Stat(moduleDir); err == nil {
@@ -203,7 +259,10 @@ func createModule(root, name, summary, provider, uiType, uiLayout string) (strin
 	defer os.RemoveAll(tempDir)
 
 	files := map[string]string{
-		"manifest.json": manifestTemplate(name, summary, provider, uiType, uiLayout),
+		"manifest.json":                                               manifestTemplate(name, summaryEn, provider, uiType, uiLayout),
+		filepath.Join("i18n", "messages.go"):                          i18nMessagesTemplate(),
+		filepath.Join("i18n", "en.json"):                              moduleMessagesTemplate(name, "en", displayNameEn, summaryEn),
+		filepath.Join("i18n", "es.json"):                              moduleMessagesTemplate(name, "es", displayNameEs, summaryEs),
 		filepath.Join("config", "module_config.go"):                   moduleConfigTemplateWithUI(name),
 		filepath.Join("config", "backend_module.go"):                  backendModuleTemplate(name),
 		filepath.Join("initializer", "permissions", "permissions.go"): permissionInitializerTemplate(name),
@@ -251,6 +310,54 @@ func createModule(root, name, summary, provider, uiType, uiLayout string) (strin
 		}
 	}
 	return moduleDir, nil
+}
+
+func i18nMessagesTemplate() string {
+	return `package i18n
+
+import "embed"
+
+//go:embed *.json
+var Messages embed.FS
+`
+}
+
+func moduleMessagesTemplate(name, locale, displayName, summary string) string {
+	translations := [][2]string{
+		{"name", displayName},
+		{"summary", summary},
+	}
+	pageTranslations := [][2]string{
+		{"overview.title", "Overview"},
+		{"overview.description", "Your dashboard module is ready."},
+		{"example_group.title", "Example group"},
+		{"example_group.description", "Add the content for this dashboard section here."},
+		{"example.title", "Example child"},
+		{"example.description", "Add the content for this dashboard page here."},
+	}
+	if locale == "es" {
+		pageTranslations = [][2]string{
+			{"overview.title", "Resumen"},
+			{"overview.description", "El módulo de panel está listo."},
+			{"example_group.title", "Grupo de ejemplo"},
+			{"example_group.description", "Agrega aquí el contenido de esta sección del panel."},
+			{"example.title", "Página de ejemplo"},
+			{"example.description", "Agrega aquí el contenido de esta página del panel."},
+		}
+	}
+	translations = append(translations, pageTranslations...)
+	var contents strings.Builder
+	contents.WriteString("{\n")
+	index := 0
+	for _, translation := range translations {
+		if index > 0 {
+			contents.WriteString(",\n")
+		}
+		fmt.Fprintf(&contents, "  %q: {\"other\": %q}", "module."+name+"."+translation[0], translation[1])
+		index++
+	}
+	contents.WriteString("\n}\n")
+	return contents.String()
 }
 
 func copyModuleTree(source, destination string) error {
@@ -566,19 +673,21 @@ import sharedNavigation %q
 var AdminMenu = []sharedNavigation.Item{
 	{
 		Title:      "Overview",
+		TitleKey:   %q,
 		Href:       "/v1/%s/",
 		ActivePage: "overview",
 	},
 	{
 		Title:      "Example group",
+		TitleKey:   %q,
 		Href:       "/v1/%s/example-group",
 		ActivePage: "example-group",
 		Children: []sharedNavigation.Item{
-			{Title: "Example child", Href: "/v1/%s/example", ActivePage: "example"},
+			{Title: "Example child", TitleKey: %q, Href: "/v1/%s/example", ActivePage: "example"},
 		},
 	},
 }
-`, modulePath+"/internal/modules/navigation", name, name, name, name)
+`, modulePath+"/internal/modules/navigation", name, "module."+name+".overview.title", name, "module."+name+".example_group.title", name, "module."+name+".example.title", name)
 }
 
 func uiPageTemplate(name, uiType string) string {
@@ -628,17 +737,23 @@ templ %sPage() {
 
 func dashboardPageTemplate(name, page, title, description string) string {
 	identifier := goIdentifier(name)
+	pageKey := map[string]string{"Overview": "overview", "ExampleGroup": "example_group", "Example": "example"}[page]
+	if pageKey == "" {
+		pageKey = strings.ToLower(page)
+	}
 	return fmt.Sprintf(`package pages
+
+import sharedi18n "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 
 templ %s%sPage() {
 	<section>
 		<div class="mb-6">
-			<h1 class="text-2xl font-bold tracking-tight text-black">%s</h1>
-			<p class="mt-1 text-sm text-zinc-500">%s</p>
+			<h1 class="text-2xl font-bold tracking-tight text-black">{ sharedi18n.T(ctx, %q) }</h1>
+			<p class="mt-1 text-sm text-zinc-500">{ sharedi18n.T(ctx, %q) }</p>
 		</div>
 	</section>
 }
-`, identifier, page, title, description)
+`, identifier, page, "module."+name+"."+pageKey+".title", "module."+name+"."+pageKey+".description")
 }
 
 func dashboardContentTemplate(name string) string {

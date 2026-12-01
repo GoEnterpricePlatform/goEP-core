@@ -104,6 +104,7 @@ func (h *Handler) refreshVariations(w http.ResponseWriter, r *http.Request, rese
 }
 
 func (h *Handler) patchError(w http.ResponseWriter, r *http.Request, message string) {
+	message = translateCatalogError(r.Context(), message)
 	sse := datastar.NewSSE(w, r)
 	_ = sse.MarshalAndPatchSignals(map[string]any{
 		"error":      message,

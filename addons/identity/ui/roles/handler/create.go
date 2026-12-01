@@ -21,7 +21,7 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 		sse := datastar.NewSSE(w, r)
 
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      "Invalid request",
+			"error":      translateRoleError(r.Context(), "Invalid request"),
 			"is_loading": false,
 		})
 		return
@@ -38,7 +38,7 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 		sse := datastar.NewSSE(w, r)
 
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      "Invalid request",
+			"error":      translateRoleError(r.Context(), "Invalid request"),
 			"is_loading": false,
 		})
 
@@ -53,7 +53,7 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      sharedC.UiErrorResp(err),
+			"error":      translateRoleError(r.Context(), sharedC.UiErrorResp(err)),
 			"is_loading": false,
 		})
 		return
@@ -65,7 +65,7 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		_ = sse.MarshalAndPatchSignals(map[string]any{
-			"error":      sharedC.UiErrorResp(err),
+			"error":      translateRoleError(r.Context(), sharedC.UiErrorResp(err)),
 			"is_loading": false,
 		})
 		return

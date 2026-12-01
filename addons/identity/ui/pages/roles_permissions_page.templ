@@ -3,6 +3,7 @@ package pages
 import (
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 templ RolesPermissionsContent(roles []*domain.Role, permissionGroups []components.PermissionGroup, saved bool) {
@@ -26,11 +27,11 @@ templ RolesPermissionsContent(roles []*domain.Role, permissionGroups []component
 
 				<div>
 					<h1 class="text-2xl font-bold tracking-tight text-black">
-						Roles and permissions
+						{ i18n.T(ctx, "identity.roles.title") }
 					</h1>
 
 					<p class="mt-1.5 text-sm text-zinc-500">
-						Manage application roles and their permissions.
+						{ i18n.T(ctx, "identity.roles.description") }
 					</p>
 				</div>
 
@@ -50,11 +51,11 @@ templ RolesPermissionsContent(roles []*domain.Role, permissionGroups []component
 						$modal.action = 'form';
 					"
 				>
-					Create
+					{ i18n.T(ctx, "identity.roles.create") }
 				</button>
 			</div>
 			if saved {
-				<p role="status" class="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">Role permissions updated successfully.</p>
+				<p role="status" class="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{ i18n.T(ctx, "identity.roles.saved") }</p>
 			}
 
 			<div id="role-list">

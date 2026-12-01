@@ -3,10 +3,23 @@
 package components
 
 import (
+	"context"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/modules/navigation"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
+	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
+
+func navigationTitle(ctx context.Context, item navigation.Item) string {
+	if item.TitleKey == "" {
+		return item.Title
+	}
+	translated := i18n.T(ctx, item.TitleKey)
+	if translated == item.TitleKey {
+		return item.Title
+	}
+	return translated
+}
 
 templ Sidebar(
 	activePage string,
@@ -35,7 +48,7 @@ templ Sidebar(
 								href={ templ.SafeURL(item.Href) }
 								class={ "flex flex-1 items-center rounded-lg px-3 py-2 transition-colors " + activeClass(activePage, item.ActivePage) }
 							>
-								{ item.Title }
+								{ navigationTitle(ctx, item) }
 							</a>
 							<img
 								src={ resources.StaticPath("assets/chevron-down.svg") }
@@ -52,7 +65,7 @@ templ Sidebar(
 									href={ templ.SafeURL(child.Href) }
 									class={ "mb-1 flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, child.ActivePage) }
 								>
-									{ child.Title }
+								{ navigationTitle(ctx, child) }
 								</a>
 							}
 						}
@@ -64,7 +77,7 @@ templ Sidebar(
 						href={ templ.SafeURL(item.Href) }
 						class={ "mb-1 flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors " + activeClass(activePage, item.ActivePage) }
 					>
-						{ item.Title }
+						{ navigationTitle(ctx, item) }
 					</a>
 				}
 			}

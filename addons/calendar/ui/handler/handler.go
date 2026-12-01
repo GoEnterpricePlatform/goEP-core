@@ -16,6 +16,7 @@ import (
 	rolePort "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/port"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/claim"
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/front/api/middlewares"
+	sharedi18n "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
 type Handler struct {
@@ -58,7 +59,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 	calendars, err := h.Calendars.List(r.Context())
 	if err != nil {
-		http.Error(w, "No se pudieron cargar los calendarios.", http.StatusInternalServerError)
+		http.Error(w, sharedi18n.T(r.Context(), "calendar.error.load_calendars"), http.StatusInternalServerError)
 		return
 	}
 	claims := calendarClaims(r)
@@ -66,7 +67,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 	if h.Roles != nil {
 		roles, err = h.Roles.GetAll(r.Context())
 		if err != nil {
-			http.Error(w, "No se pudieron cargar los roles.", http.StatusInternalServerError)
+			http.Error(w, sharedi18n.T(r.Context(), "calendar.error.load_roles"), http.StatusInternalServerError)
 			return
 		}
 	}
@@ -86,26 +87,26 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 	if selectedID != "" {
 		events, err = h.Events.List(r.Context(), selectedID)
 		if err != nil {
-			http.Error(w, "No se pudieron cargar los eventos.", http.StatusInternalServerError)
+			http.Error(w, sharedi18n.T(r.Context(), "calendar.error.load_events"), http.StatusInternalServerError)
 			return
 		}
 	}
 	message := ""
 	switch r.URL.Query().Get("error") {
 	case "invalid":
-		message = "Revisa el nombre y el color del calendario e inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.invalid")
 	case "save":
-		message = "No se pudo guardar el calendario. Inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.save")
 	case "delete":
-		message = "No se pudo eliminar el calendario. Inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.delete")
 	case "event-invalid":
-		message = "Revisa los datos del evento, la hora final y la repetición."
+		message = sharedi18n.T(r.Context(), "calendar.error.event_invalid")
 	case "event-save":
-		message = "No se pudo guardar el evento. Inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.event_save")
 	case "event-delete":
-		message = "No se pudo eliminar el evento. Inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.event_delete")
 	case "access":
-		message = "No se pudo guardar el acceso del calendario. Inténtalo de nuevo."
+		message = sharedi18n.T(r.Context(), "calendar.error.access")
 	}
 	now := time.Now()
 	if zone := r.URL.Query().Get("tz"); zone != "" {
@@ -113,7 +114,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 			now = now.In(location)
 		}
 	}
-	data := pages.BuildCalendarPageWithEventsAtTime(calendars, events, selectedID, r.URL.Query().Get("view"), r.URL.Query().Get("date"), r.URL.Query().Get("time"), r.URL.Query().Get("dialog"), r.URL.Query().Get("event"), message, now)
+	data := pages.BuildCalendarPageWithEventsAtTimeLocale(calendars, events, selectedID, r.URL.Query().Get("view"), r.URL.Query().Get("date"), r.URL.Query().Get("time"), r.URL.Query().Get("dialog"), r.URL.Query().Get("event"), message, now, sharedi18n.Locale(r.Context()))
 	data.CanCreateCalendar = hasPermission(claims, domain.PCalendarCreate)
 	data.CanCreateEvent = hasPermission(claims, domain.PEventCreate)
 	data.CanUpdateCalendar = hasPermission(claims, domain.PCalendarUpdate)
@@ -133,7 +134,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := pages.CalendarPage(data).Render(r.Context(), w); err != nil {
-		http.Error(w, "No se pudo mostrar el calendario.", http.StatusInternalServerError)
+		http.Error(w, sharedi18n.T(r.Context(), "calendar.error.render"), http.StatusInternalServerError)
 	}
 }
 

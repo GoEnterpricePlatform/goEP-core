@@ -1,12 +1,14 @@
 package components
 
+import "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+
 templ Footer(year int) {
 	<footer class="border-t border-zinc-200 bg-white">
 
 		<div class="mx-auto flex max-w-7xl items-center justify-center px-6 py-6 lg:px-8">
 
 			<p class="text-sm text-zinc-500">
-				© { year } MyWebsite. All rights reserved.
+				© { year } MyWebsite. { i18n.T(ctx, "web.footer.rights") }
 			</p>
 
 		</div>

@@ -1,6 +1,9 @@
 package pages
 
-import "github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
+import (
+	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/src/ui/layouts"
+	sharedi18n "github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
+)
 
 templ ModulesPage(modules []ModuleCard, userEmail string, avatarURL string) {
 	@layouts.BaseLayout("modules", ModulesContent(modules, userEmail, avatarURL))
@@ -12,7 +15,7 @@ templ ModulesContent(modules []ModuleCard, userEmail string, avatarURL string) {
 			<div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
 				<a href="/v1/goep-admin/modules" class="text-sm font-bold tracking-[0.2em] text-black">GOEP CORE</a>
 				<details class="relative">
-					<summary aria-label={ "Account menu for " + userEmail } class="relative flex size-10 cursor-pointer list-none items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-sm font-semibold text-white outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2">
+					<summary aria-label={ sharedi18n.T(ctx, "common.account_menu") } class="relative flex size-10 cursor-pointer list-none items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-sm font-semibold text-white outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-zinc-500 focus-visible:ring-offset-2">
 						<span aria-hidden="true">{ userInitial(userEmail) }</span>
 						if avatarURL != "" {
 							<img src={ avatarURL } alt="" aria-hidden="true" onerror="this.hidden = true" class="absolute inset-0 size-full object-cover"/>
@@ -20,29 +23,64 @@ templ ModulesContent(modules []ModuleCard, userEmail string, avatarURL string) {
 					</summary>
 					<div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg">
 						<p class="truncate px-3 py-2 text-sm text-zinc-600">{ userEmail }</p>
+						<button type="button" command="show-modal" commandfor="language-dialog" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+							{ sharedi18n.T(ctx, "common.language") }
+						</button>
 						<div class="my-1 border-t border-zinc-100"></div>
 						<form data-on:submit__prevent="@post('/v1/admin/auth/sign-out')">
 							<button type="submit" class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
-								Cerrar sesión
+								{ sharedi18n.T(ctx, "common.sign_out") }
 							</button>
 						</form>
 					</div>
 				</details>
+				<dialog id="language-dialog" aria-labelledby="language-dialog-title" class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-xl backdrop:bg-black/40">
+					<h1 id="language-dialog-title" class="text-xl font-semibold tracking-tight">{ sharedi18n.T(ctx, "common.choose_language") }</h1>
+					<p class="mt-2 text-sm leading-6 text-zinc-600">{ sharedi18n.T(ctx, "common.language_description") }</p>
+					<form id="language-form" action="/language" method="post" onsubmit="const button=this.querySelector('[data-language-submit]'); if (button.disabled) return false; button.disabled=true; button.querySelector('[data-language-label]').classList.add('hidden'); button.querySelector('[data-language-pending]').classList.remove('hidden');">
+						<input type="hidden" name="return_to" value={ sharedi18n.RequestPath(ctx) }/>
+						<fieldset class="mt-5 space-y-3">
+							<legend class="sr-only">{ sharedi18n.T(ctx, "common.choose_language") }</legend>
+							<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-4 py-3 text-sm hover:bg-zinc-50 has-checked:border-zinc-500">
+							<input type="radio" name="locale" value="es" checked?={ sharedi18n.Locale(ctx) == "es" } autofocus?={ sharedi18n.Locale(ctx) == "es" } class="size-4 accent-black"/>
+								<span>{ sharedi18n.T(ctx, "common.spanish") }</span>
+							</label>
+							<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-200 px-4 py-3 text-sm hover:bg-zinc-50 has-checked:border-zinc-500">
+							<input type="radio" name="locale" value="en" checked?={ sharedi18n.Locale(ctx) == "en" } autofocus?={ sharedi18n.Locale(ctx) == "en" } class="size-4 accent-black"/>
+								<span>{ sharedi18n.T(ctx, "common.english") }</span>
+							</label>
+						</fieldset>
+					</form>
+					<div class="mt-6 flex justify-end gap-2.5">
+						<form method="dialog">
+							<button type="submit" class="rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+								{ sharedi18n.T(ctx, "common.cancel") }
+							</button>
+						</form>
+						<button type="submit" form="language-form" data-language-submit class="rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+							<span data-language-label>{ sharedi18n.T(ctx, "common.save_language") }</span>
+							<span data-language-pending class="hidden items-center gap-2">
+								<span class="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+								{ sharedi18n.T(ctx, "common.saving") }
+							</span>
+						</button>
+					</div>
+				</dialog>
 			</div>
 		</header>
 
 		<main class="mx-auto max-w-7xl px-6 py-12 lg:px-8">
 			<div class="mb-8 border-b border-zinc-200 pb-6">
-				<p class="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Workspace</p>
-				<h1 class="mt-2 text-3xl font-semibold tracking-tight text-black">Modules</h1>
+				<p class="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{ sharedi18n.T(ctx, "modules.eyebrow") }</p>
+				<h1 class="mt-2 text-3xl font-semibold tracking-tight text-black">{ sharedi18n.T(ctx, "modules.title") }</h1>
 				<p class="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">
-					Available modules in this GoEP Core installation.
+					{ sharedi18n.T(ctx, "modules.description") }
 				</p>
 			</div>
 
 			if len(modules) == 0 {
 				<div class="rounded-xl border border-dashed border-zinc-300 px-6 py-14 text-center">
-					<p class="text-sm font-medium text-zinc-700">No modules found.</p>
+					<p class="text-sm font-medium text-zinc-700">{ sharedi18n.T(ctx, "modules.empty") }</p>
 				</div>
 			} else {
 				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -51,17 +89,17 @@ templ ModulesContent(modules []ModuleCard, userEmail string, avatarURL string) {
 							<div class="flex items-start gap-4">
 								<div class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
 									if module.IconURL != "" {
-										<img src={ module.IconURL } alt={ module.Name + " icon" } class="size-full object-contain p-1"/>
+										<img src={ module.IconURL } alt={ moduleName(ctx, module) + " " + sharedi18n.T(ctx, "modules.icon_alt") } class="size-full object-contain p-1"/>
 									} else {
-										<span class="text-lg font-semibold uppercase text-zinc-700">{ module.Name[:1] }</span>
+										<span class="text-lg font-semibold uppercase text-zinc-700">{ moduleName(ctx, module)[:1] }</span>
 									}
 								</div>
 								<div class="min-w-0 flex-1">
-									<h2 class="truncate text-base font-semibold text-black">{ module.Name }</h2>
-									<p class="mt-1 text-xs text-zinc-500">Version { module.Version }</p>
+									<h2 class="truncate text-base font-semibold text-black">{ moduleName(ctx, module) }</h2>
+									<p class="mt-1 text-xs text-zinc-500">{ sharedi18n.T(ctx, "modules.version") } { module.Version }</p>
 								</div>
 							</div>
-							<p class="mt-5 min-h-10 text-sm leading-5 text-zinc-600">{ module.Summary }</p>
+							<p class="mt-5 min-h-10 text-sm leading-5 text-zinc-600">{ moduleSummary(ctx, module) }</p>
 						</a>
 					}
 				</div>

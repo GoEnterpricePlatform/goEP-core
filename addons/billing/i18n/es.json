@@ -1,0 +1,17 @@
+{
+  "module.billing.name": {"other": "Facturación"},
+  "module.billing.summary": {"other": "Clientes, suscripciones, pagos y transacciones de facturación"},
+  "billing.module_name": {"other": "Facturación"},
+  "billing.nav.overview": {"other": "Resumen"},
+  "billing.nav.example_group": {"other": "Grupo de ejemplo"},
+  "billing.nav.example_child": {"other": "Página de ejemplo"},
+  "billing.overview.title": {"other": "Resumen"},
+  "billing.overview.description": {"other": "El panel de facturación está listo."},
+  "billing.overview.status": {"other": "Estado"},
+  "billing.overview.ready": {"other": "Listo"},
+  "billing.overview.module": {"other": "Módulo"},
+  "billing.example_group.title": {"other": "Grupo de ejemplo"},
+  "billing.example_group.description": {"other": "Agrega aquí el contenido de esta sección del panel."},
+  "billing.example_child.title": {"other": "Página de ejemplo"},
+  "billing.example_child.description": {"other": "Agrega aquí el contenido de esta página del panel."}
+}
