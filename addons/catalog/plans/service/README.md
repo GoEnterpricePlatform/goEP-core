@@ -1,13 +1,7 @@
+# Plan Service Notes
 
-Verificar como se creara las rutas /plans para el crud de plans
-pero con los items seria plans/id/items   
-
-ademas ver si eliminados el plan se eliminara las items o mejor que el usuario elimine los items
-y despues el product, o preguntar al usuario estas seguro de eliminar el producto con todos sus items
-
-lo mismo para el update 
-
-y como seria el eliminar los items para que tambien se eliminen las relaciones con variaicones
-lo mismo desde la ui
-
-como sera la ui del update en form para cada uno 
+- Decide how to expose CRUD routes for plans. Items could use a nested route such as `/plans/{id}/items`.
+- Decide what happens to a plan's items when the plan is deleted: remove them automatically, or ask the user to confirm deletion of the plan and all its items.
+- Apply the same decision to updates.
+- Decide how deleting items should remove their variation relationships, including from the UI.
+- Define the update form UI for each case.

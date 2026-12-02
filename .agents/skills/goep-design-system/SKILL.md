@@ -32,6 +32,7 @@ For `<select>` controls, keep a clear, consistent gap between the dropdown chevr
 
 ## Global rules
 
+- Write repository-authored documentation, CLI output, code comments, and generated templates in English. Keep localized text in the appropriate `i18n/<locale>/` catalogs; Spanish belongs only in Spanish i18n catalogs.
 - All modules follow the shared GoEP visual identity and use centralized tokens or established utilities where available.
 - Inspect before creating; reuse shared UI whenever it fits.
 - Keep component ownership clear: shared conventions belong in shared UI, specialized behavior belongs with its module.

@@ -1,62 +1,56 @@
-# Documentación de arquitectura modular
+# Modular Architecture Documentation
 
-La guía general está en [Arquitectura modular de GoEP Core](modular-architecture.md).
+The [GoEP Core modular architecture guide](modular-architecture.md) provides an overview.
 
-Para agregar un módulo paso a paso, consulta [Agregar un módulo de backend](add-module.md).
+For a step-by-step guide to adding a module, see [Add a Backend Module](add-module.md).
 
-Para distinguir los esquemas fuente del ensamblado y las migraciones PostgreSQL,
-consulta [Esquemas y migraciones PostgreSQL](postgresql-migrations.md).
+To distinguish source schemas from schema assembly and PostgreSQL migrations, see [PostgreSQL Schemas and Migrations](postgresql-migrations.md).
 
-Para ver el proceso completo con SQL de ejemplo, consulta
-[Ejemplo de módulo PostgreSQL](example-module-postgresql.md).
+For a complete workflow with example SQL, see [Example: PostgreSQL Module](example-module-postgresql.md).
 
-Para entender el runner y el flujo de ejecución por módulo, consulta
-[Migraciones PostgreSQL](postgresql-migrations.md#aplicar-y-revertir-en-bases-de-datos).
+For the migration runner and per-module execution flow, see [PostgreSQL Migrations](postgresql-migrations.md#apply-and-roll-back-in-databases).
 
-Para elegir entre TypeScript, handlers Go y señales Datastar al implementar la UI,
-consulta [UI: criterios para elegir la capa de interacción](ui-guidelines.md).
+To choose between TypeScript, Go handlers, and Datastar signals when implementing the UI, see [UI: Choosing an Interaction Layer](ui-guidelines.md).
 
-Para traducir la UI Go por módulo, consulta [Internacionalización](internationalization.md).
+To translate the Go UI by module, see [Internationalization](internationalization.md).
 
-## CLI del repositorio
+## Repository CLI
 
-Desde la raíz del repositorio, ejecuta el CLI sin argumentos para abrir el menú
-interactivo:
+From the repository root, run the CLI without arguments to open the interactive menu:
 
 ```powershell
 go run ./cmd/goep
 ```
 
-El menú permite crear un módulo o ensamblar el esquema PostgreSQL. También
-puedes invocar las acciones directamente desde la consola.
+The menu can create a module or assemble the PostgreSQL schema. You can also invoke actions directly from the command line.
 
-### Crear el esqueleto de un módulo
+### Create a module scaffold
 
-Desde la raíz del repositorio, ejecuta el CLI e indica el nombre del módulo en minúsculas. Usa guiones para separar palabras:
+From the repository root, run the CLI and provide a lowercase module name. Use hyphens to separate words:
 
 ```powershell
 go run ./cmd/goep create-module invoices
 ```
 
-Para omitir las preguntas de idioma, pasa el nombre visible y la descripción en ambos idiomas:
+To set the display name and description without prompts, pass their English values:
 
 ```powershell
-go run ./cmd/goep create-module --name-en "Sales reports" --name-es "Informes de ventas" --summary-en "Sales reports module" --summary-es "Módulo de informes de ventas" --ui dashboard --ui-layout replace sales-reports
+go run ./cmd/goep create-module --name "Sales reports" --summary "Sales reports module" --ui dashboard --ui-layout replace sales-reports
 ```
 
-El CLI también pregunta esos cuatro textos cuando omites las opciones.
+The CLI prompts for these values when the options are omitted. The CLI and generated module scaffold use English text.
 
-El comando pregunta qué base de datos, qué tipo de interfaz y si se debe mostrar la barra `GOEP CORE`. `--ui` acepta `simple` o `dashboard`; dashboard siempre usa el sidebar de GoEP. `--ui-layout` acepta `topbar` (incluye la barra `GOEP CORE`) o `replace` (la oculta). Si omites `--ui-layout`, el CLI selecciona `replace`. Las tarjetas abren la UI generada en `/v1/<nombre>/`.
+The command asks which database and UI type to use, and whether to show the `GOEP CORE` top bar. `--ui` accepts `simple` or `dashboard`; dashboard always uses the GoEP sidebar. `--ui-layout` accepts `topbar` (show the `GOEP CORE` top bar) or `replace` (hide it). If omitted, the CLI selects `replace`. Cards open the generated UI at `/v1/<name>/`.
 
-El comando crea `manifest.json`, los paquetes base `config/` y `domain/`, `ui/handler/` y `ui/pages/`, y `static/` con `assets.json`, `src/ts/`, `src/css/` y `public/` bajo `addons/<nombre>/`. Después genera las plantillas Templ y ejecuta `go generate ./internal/modules/backend` para agregar el módulo al registro compilado. Si ya existe una carpeta con ese nombre, el CLI se detiene sin sobrescribirla. Completa el constructor con los servicios, rutas y assets que necesite el módulo; el esqueleto no agrega lógica de negocio ni compila assets todavía.
+The command creates `manifest.json`, the base `config/` and `domain/` packages, `ui/handler/` and `ui/pages/`, and `static/` with `assets.json`, `src/ts/`, `src/css/`, and `public/` under `addons/<name>/`. It then generates the Templ templates and runs `go generate ./internal/modules/backend` to add the module to the compiled registry. If a directory with that name already exists, the CLI stops without overwriting it. Complete the constructor with any services, routes, and assets the module needs; the scaffold does not add business logic or compile assets.
 
-Para `--ui dashboard`, el CLI también crea `ui/navigation/menu.go` con un enlace plano y un grupo expandible de ejemplo. Edita `AdminMenu` allí para agregar enlaces o grupos con `Children`. El handler generado resuelve la ruta hija y actualiza el título/estado activo; para agregar contenido específico, registra su ruta en `ui/handler/` y crea la vista Templ dentro de `ui/pages/`. El ejemplo `addons/billing` organiza una vista por proveedor en `ui/pages/payments/` y `ui/pages/subs/`.
+For `--ui dashboard`, the CLI also creates `ui/navigation/menu.go` with a sample plain link and expandable group. Edit `AdminMenu` there to add links or groups with `Children`. The generated handler resolves child routes and updates the title and active state. To add page content, register a route in `ui/handler/` and create its Templ view in `ui/pages/`. The `addons/billing` example organizes one view per provider in `ui/pages/payments/` and `ui/pages/subs/`.
 
-## Documentos de referencia
+## Reference documents
 
-- [Composición e inyección de servicios](backend-module-composition.md)
-- [Descubrimiento de manifiestos](module-discovery.md)
-- [Registro compilado y dependencias](compiled-module-registry.md)
-- [Guía detallada del generador del registro](generate-module-registry.md)
-- [Hoja de ruta para assets de Web App por módulo](web-app-module-assets.md)
-- [Persistencia del ciclo de vida](module-lifecycle.md)
+- [Backend Composition and Service Injection](backend-module-composition.md)
+- [Manifest Discovery](module-discovery.md)
+- [Compiled Registry and Dependencies](compiled-module-registry.md)
+- [Detailed Registry Generator Guide](generate-module-registry.md)
+- [Web App Module Asset Roadmap](web-app-module-assets.md)
+- [Lifecycle Persistence](module-lifecycle.md)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/GoEnterpricePlatform/goEP-core/addons/calendar/domain"
@@ -100,8 +101,6 @@ type CalendarRole struct {
 	Name     string
 	Selected bool
 }
-
-var weekdays = []string{"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"}
 
 func BuildCalendarPage(calendars []domain.Calendar, selectedID, view, rawDate, dialog, message string, now time.Time) CalendarPageData {
 	return BuildCalendarPageWithEvents(calendars, nil, selectedID, view, rawDate, dialog, "", message, now)
@@ -209,7 +208,7 @@ func BuildCalendarPageWithEventsAtTimeLocale(calendars []domain.Calendar, events
 				occurrence.EndAt = occurrence.EndAt.In(now.Location())
 				card := EventOccurrence{Event: occurrence, EditHref: eventEditLink(base, calendarID, view, date, event.ID, now.Location().String())}
 				if occurrence.AllDay {
-					card.TimeLabel = localize(locale, "All day", "Todo el día")
+					card.TimeLabel = calendarText(locale, "calendar.all_day")
 				} else {
 					card.TimeLabel = occurrence.StartAt.Format("15:04")
 				}
@@ -219,7 +218,7 @@ func BuildCalendarPageWithEventsAtTimeLocale(calendars []domain.Calendar, events
 					if occurrence.EndAt.After(dayStart) && occurrence.StartAt.Before(dayEnd) {
 						dayCard := card
 						if occurrence.StartAt.Before(dayStart) {
-							dayCard.TimeLabel = localize(locale, "Continues", "Continúa")
+							dayCard.TimeLabel = calendarText(locale, "calendar.continues")
 						}
 						data.Days[i].Events = append(data.Days[i].Events, dayCard)
 						if occurrence.AllDay {
@@ -318,15 +317,15 @@ func linkForCalendar(base, id, view string, date time.Time, timezone string) str
 func viewName(view, locale string) string {
 	switch view {
 	case "week":
-		return localize(locale, "Week", "Semana")
+		return calendarText(locale, "calendar.view.week")
 	case "day":
-		return localize(locale, "Day", "Día")
+		return calendarText(locale, "calendar.view.day")
 	case "agenda":
-		return "Agenda"
+		return calendarText(locale, "calendar.view.agenda")
 	case "year":
-		return localize(locale, "Year", "Año")
+		return calendarText(locale, "calendar.view.year")
 	default:
-		return localize(locale, "Month", "Mes")
+		return calendarText(locale, "calendar.view.month")
 	}
 }
 
@@ -398,10 +397,12 @@ func hourLabelLocalized(hour int, locale string) string {
 }
 
 func localizedDate(locale string, date time.Time) string {
+	month := localizedMonth(locale, date.Month())
 	if locale == "en" {
-		return fmt.Sprintf("%s %d, %d", localizedMonth(locale, date.Month()), date.Day(), date.Year())
+		return fmt.Sprintf("%s %d, %d", month, date.Day(), date.Year())
 	}
-	return fmt.Sprintf("%d de %s de %d", date.Day(), localizedMonth(locale, date.Month()), date.Year())
+	separator := calendarText(locale, "calendar.date.of")
+	return fmt.Sprintf("%d %s %s %s %d", date.Day(), separator, month, separator, date.Year())
 }
 
 func localizedShortDate(locale string, date time.Time) string {
@@ -419,9 +420,10 @@ func dateRangeLabel(start, end time.Time, locale string) string {
 		return fmt.Sprintf("%s %d – %s %d, %d", localizedMonth(locale, start.Month()), start.Day(), localizedMonth(locale, end.Month()), end.Day(), end.Year())
 	}
 	if start.Month() == end.Month() && start.Year() == end.Year() {
-		return fmt.Sprintf("%d–%d %s %d", start.Day(), end.Day(), spanishMonth(end.Month()), end.Year())
+		return fmt.Sprintf("%d–%d %s %s %d", start.Day(), end.Day(), localizedMonth(locale, end.Month()), calendarText(locale, "calendar.date.of"), end.Year())
 	}
-	return fmt.Sprintf("%d %s – %d %s %d", start.Day(), spanishMonth(start.Month()), end.Day(), spanishMonth(end.Month()), end.Year())
+	separator := calendarText(locale, "calendar.date.of")
+	return fmt.Sprintf("%d %s %s – %d %s %s %d", start.Day(), separator, localizedMonth(locale, start.Month()), end.Day(), separator, localizedMonth(locale, end.Month()), end.Year())
 }
 
 func mondayOf(date time.Time) time.Time {
@@ -430,28 +432,15 @@ func mondayOf(date time.Time) time.Time {
 	return date.AddDate(0, 0, -offset)
 }
 
-func spanishMonth(month time.Month) string {
-	return [...]string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}[month-1]
-}
-
 func localizedMonth(locale string, month time.Month) string {
-	name := [...]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}[month-1]
-	if locale == "en" {
-		return name
-	}
-	return spanishMonth(month)
+	return calendarText(locale, "calendar.month."+strings.ToLower(month.String()))
 }
 
 func weekdayLabels(locale string) []string {
-	if locale == "en" {
-		return []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+	keys := []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+	labels := make([]string, len(keys))
+	for i, key := range keys {
+		labels[i] = calendarText(locale, "calendar.weekday.short."+key)
 	}
-	return weekdays
-}
-
-func localize(locale, english, spanish string) string {
-	if locale == "en" {
-		return english
-	}
-	return spanish
+	return labels
 }

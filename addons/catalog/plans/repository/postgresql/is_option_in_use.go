@@ -2,9 +2,8 @@ package postgresql
 
 import "context"
 
-// mongo podías eliminar un registro que esta referenciado en otro lugar se puede hacer dos cosas
-// manejarlo desde postgresql me parece que si tiene esa opcion y en IsOptionInUse retornar true y nil
-// o de ambas formas
+// In MongoDB, a record referenced elsewhere could be deleted. PostgreSQL can
+// prevent this by checking references in IsOptionInUse and returning true, nil.
 func (r *Repository) IsOptionInUse(ctx context.Context, rawID string) (bool, error) {
 	id, err := parseID(rawID, "variation option")
 	if err != nil {
