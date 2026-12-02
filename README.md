@@ -5,9 +5,15 @@ GoEp Core is a modular template for building applications in Go.
 Designed with clean architecture principles, it allows teams to extend, branch and evolve the system fully customized with long-term maintainability in mind.
 
 <img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/7418bed6-0bd3-402c-ab4d-6c0ef5b01977" />
-<img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/14705738-f83e-47bb-9b80-a1a9e21f170a" />
 <img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/8cffade1-ed25-48d7-af27-164de220f5e5" />
 <img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/e3e54b89-72c5-428f-a44a-be50d878679a" />
+<img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/4d336768-f71f-4f4e-9f6b-f74be012c9b1" />
+<img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/9acc502b-c512-421b-b02a-cba160f9253f" />
+
+## role-based modules and i18n
+
+<img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/5f4d52c5-4dd7-4667-9d20-2e9a32f174f2" />
+<img width="400" height="204" alt="image" src="https://github.com/user-attachments/assets/4d263d8f-f45f-4476-8d3b-e19d6711ad4e" />
 
 ## Architecture
 
