@@ -1,62 +1,62 @@
-# Guía del generador del registro de módulos
+# Module Registry Generator Guide
 
-Esta guía explica qué hace el subcomando `generate-module-registry` del CLI, cuándo se ejecuta, quién lo usa y qué archivo modifica.
+This guide explains what the CLI's `generate-module-registry` subcommand does, when it runs, who uses it, and which files it updates.
 
-## Respuesta corta
+## Short version
 
-El generador lee los módulos dentro de `addons/` y actualiza estos archivos Go:
+The generator reads modules under `addons/` and updates these Go files:
 
 ```text
 internal/modules/backend/factories_gen.go
 internal/modules/assets/static_assets_gen.go
-addons/<modulo>/static_assets_gen.go
-addons/<modulo>/database/postgresql/migrations/migrations_gen.go
+addons/<module>/static_assets_gen.go
+addons/<module>/database/postgresql/migrations/migrations_gen.go
 internal/modules/migrations/addons_gen.go
 internal/modules/i18n/catalog_gen.go
 ```
 
-Los archivos de migraciones se generan para addons backend que declaran soporte PostgreSQL y tienen al menos una migración `.up.sql`. El registro central guarda sus sistemas de archivos y las dependencias del manifiesto. Todo el código generado queda en el repositorio y Go lo compila dentro de la aplicación. El generador no guarda registros en MongoDB.
+Migration files are generated for backend addons that declare PostgreSQL support and have at least one `.up.sql` migration. The central registry stores their filesystems and manifest dependencies. All generated code stays in the repository and is compiled into the application by Go. The generator does not store registry records in MongoDB.
 
-## Quién lo usa y cuándo
+## Who uses it and when
 
-Lo usa quien desarrolla o mantiene módulos backend:
+It is used by developers who create or maintain backend modules:
 
-- Al crear un módulo nuevo.
-- Al eliminar un módulo.
-- Al cambiar qué paquetes de módulo deben compilarse en el backend.
-- Al agregar o quitar migraciones PostgreSQL de un addon.
+- When creating a module.
+- When removing a module.
+- When changing which module packages should be compiled into the backend.
+- When adding or removing PostgreSQL migrations from an addon.
 
-No hace falta ejecutarlo al iniciar la API ni después de cada cambio interno de un módulo. `make run`, `go build` y `go test` no invocan `go generate` automáticamente.
+You do not need to run it when starting the API or after every internal module change. `make run`, `go build`, and `go test` do not invoke `go generate` automatically.
 
-Si creas el esqueleto con el CLI del repositorio, el generador se ejecuta al final de ese comando:
+If you create a scaffold with the repository CLI, the generator runs at the end of that command:
 
 ```powershell
 go run ./cmd/goep create-module invoices
 ```
 
-Si creas o eliminas el módulo manualmente, ejecútalo desde la raíz del repositorio:
+If you create or remove a module manually, run it from the repository root:
 
 ```powershell
 go generate ./internal/modules/backend
 ```
 
-Ese comando encuentra la directiva `//go:generate` de `internal/modules/backend/factories.go`. La directiva ejecuta el subcomando `generate-module-registry` del CLI con `addons/` como entrada. Genera `factories_gen.go`, los registros de assets, los catálogos i18n y, cuando corresponde, los embeds y registro central de migraciones PostgreSQL. No ejecuta las migraciones contra una base de datos.
+That command finds the `//go:generate` directive in `internal/modules/backend/factories.go`. The directive runs the CLI's `generate-module-registry` subcommand with `addons/` as input. It generates `factories_gen.go`, asset registries, i18n catalogs, and, when applicable, PostgreSQL migration embeds and the central migration registry. It does not run migrations against a database.
 
-También puedes ejecutar el programa directamente desde la raíz. Sus valores por defecto usan las mismas rutas:
+You can also run the program directly from the repository root. Its default paths are the same:
 
 ```powershell
 go run ./cmd/goep generate-module-registry
 ```
 
-En el trabajo normal, usa el CLI para crear módulos y `go generate` para regenerar después de cambios manuales. No edites `factories_gen.go` directamente.
+For normal development, use the CLI to create modules and `go generate` after manual changes. Do not edit `factories_gen.go` directly.
 
-## Qué archivos lee
+## Files it reads
 
-El generador recorre cada subdirectorio directo de `addons/`. Para cada módulo backend (manifiesto sin `type` o con `"type": "backend"`) requiere un constructor y `RegisterBackendModule`. Para cada módulo con `"type": "web"` requiere `RegisterWebModule(*modules.Registry) error`. Ambos tipos se enlazan en `NewCompiledRegistry`; el compositor inicializa primero los módulos backend y después los módulos web con los servicios disponibles.
+The generator scans each direct subdirectory under `addons/`. Each backend module (a manifest without `type` or with `"type": "backend"`) requires a constructor and `RegisterBackendModule`. Each module with `"type": "web"` requires `RegisterWebModule(*modules.Registry) error`. Both types are linked in `NewCompiledRegistry`; the composer initializes backend modules first, then web modules with the available services.
 
-1. `manifest.json` con un campo `name` no vacío.
-2. Un paquete `config/` con exactamente un constructor exportado cuya forma sea `func Nombre(ModuleConfig) (*Module, error)`.
-3. Para módulos backend, una función `RegisterBackendModule`; para módulos web, una función `RegisterWebModule`. Debe estar declarada en algún archivo Go de `config/`.
+1. A `manifest.json` with a non-empty `name` field.
+2. A `config/` package with exactly one exported constructor shaped like `func Name(ModuleConfig) (*Module, error)`.
+3. A `RegisterBackendModule` function for backend modules or a `RegisterWebModule` function for web modules. It must be declared in a Go file under `config/`.
 
 Por ejemplo, para `addons/invoices/`, espera una estructura similar a esta:
 
@@ -68,15 +68,15 @@ addons/invoices/
     └── backend_module.go
 ```
 
-El generador no inspecciona ni genera código para `domain/`, `service/`, `handler/` o `repository/`. Esos paquetes contienen la implementación del módulo y quedan fuera de la lista de registro.
+The generator does not inspect or generate code for `domain/`, `service/`, `handler/`, or `repository/`. Those packages contain the module implementation and are outside the registry list.
 
-## Qué código genera
+## Code it generates
 
-`factories_gen.go` importa el paquete `config` de cada módulo y crea `NewCompiledRegistry()`. Esa función crea un registro en memoria y llama a `RegisterBackendModule` para módulos backend y `RegisterWebModule` para módulos web.
+`factories_gen.go` imports each module's `config` package and creates `NewCompiledRegistry()`. That function creates an in-memory registry and calls `RegisterBackendModule` for backend modules and `RegisterWebModule` for web modules.
 
-Para i18n, cada módulo conserva `en.json` y `es.json` en `addons/<modulo>/i18n/`. El generador mantiene allí `messages.go`, que embebe esos archivos, y construye `internal/modules/i18n/catalog_gen.go`, que importa los paquetes i18n encontrados y registra sus mensajes en el manager compartido. `internal/shared/i18n` sigue siendo el motor genérico; `internal/modules/i18n` solo compone los catálogos presentes. El nombre y la descripción de cada módulo para la lista también viven en sus propios catálogos bajo `module.<slug>.name` y `module.<slug>.summary`. Al eliminar un módulo y regenerar, desaparecen también su import y su registro.
+For i18n, each module keeps `en.json` and `es.json` in `addons/<module>/i18n/`. The generator maintains `messages.go` there to embed those files and builds `internal/modules/i18n/catalog_gen.go`, which imports the discovered i18n packages and registers their messages with the shared manager. `internal/shared/i18n` remains the generic engine; `internal/modules/i18n` only composes the available catalogs. Each module's name and description in the module list also live in its own catalogs under `module.<slug>.name` and `module.<slug>.summary`. Removing a module and regenerating also removes its import and registration.
 
-Para assets, genera `addons/<modulo>/static_assets_gen.go` junto al código del módulo. Cada archivo embebe solo `static/dist/`. Luego `internal/modules/assets/static_assets_gen.go` crea un mapa que relaciona el nombre del manifiesto con el filesystem embebido del addon. Este paquete separado evita que el servicio estático dependa del paquete de composición backend. En forma simplificada:
+For assets, it generates `addons/<module>/static_assets_gen.go` alongside the module code. Each file embeds only `static/dist/`. Then `internal/modules/assets/static_assets_gen.go` creates a map from the manifest name to the embedded addon filesystem. This separate package prevents the static service from depending on backend composition. In simplified form:
 
 ```go
 // addons/invoices/static_assets_gen.go
@@ -95,17 +95,12 @@ var StaticDirectories = map[string]fs.FS{
 }
 ```
 
-Para PostgreSQL, genera `migrations_gen.go` dentro de
-`addons/<modulo>/database/postgresql/migrations/`, donde embebe los SQL del
-módulo. `internal/modules/migrations/addons_gen.go` importa solo los módulos backend
-que declaran PostgreSQL y tienen archivos `.up.sql`; incluye sus dependencias
-del manifiesto para que el runner los aplique en orden. Si se agrega una
-migración después de crear el módulo, vuelve a ejecutar `go generate` para
-actualizar estos archivos.
+For PostgreSQL, the generator creates `migrations_gen.go` in
+`addons/<module>/database/postgresql/migrations/`, where it embeds the module's SQL files. `internal/modules/migrations/addons_gen.go` imports only backend modules that declare PostgreSQL and have `.up.sql` files; it includes their manifest dependencies so the runner applies them in order. If you add a migration after creating the module, run `go generate` again to update these files.
 
-El compilador de assets crea `static/dist/module-assets.json` incluso cuando el módulo no declara scripts, estilos o archivos públicos. Ese marcador permite que Go compile el `embed`; el servidor no lo publica como un asset.
+The asset compiler creates `static/dist/module-assets.json` even when the module declares no scripts, styles, or public files. This marker lets Go compile the `embed`; the server does not publish it as an asset.
 
-El registro de fábricas tiene esta forma simplificada:
+The factory registry has this simplified shape:
 
 ```go
 // Code generated by goep generate-module-registry; DO NOT EDIT.
@@ -114,7 +109,7 @@ package backend
 import (
     module0 "github.com/GoEnterpricePlatform/goEP-core/addons/ai-tool-calling/config"
     module1 "github.com/GoEnterpricePlatform/goEP-core/addons/billing/config"
-    // ...un import por cada módulo...
+    // ...one import per module...
     "github.com/GoEnterpricePlatform/goEP-core/internal/modules"
 )
 
@@ -126,28 +121,28 @@ func NewCompiledRegistry() (*modules.Registry, error) {
     if err := module1.RegisterBackendModule(registry); err != nil {
         return nil, err
     }
-    // ...una llamada al registrador correspondiente por módulo...
+    // ...one call to the appropriate registrar per module...
     return registry, nil
 }
 ```
 
-Los alias `module0`, `module1`, etc. son nombres que genera el programa para los imports. Los módulos se ordenan por el nombre de su manifiesto, así que el número no es un identificador permanente del módulo.
+The `module0`, `module1`, and similar aliases are generated import names. Modules are sorted by manifest name, so the number is not a permanent module identifier.
 
-## Ejemplo: agregar `invoices`
+## Example: add `invoices`
 
-Después de crear el manifiesto y el paquete `config` de Invoices, ejecuta:
+After creating the Invoices manifest and `config` package, run:
 
 ```powershell
 go generate ./internal/modules/backend
 ```
 
-El generador revisa también los demás directorios de `addons/`, ordena los módulos y actualiza `internal/modules/backend/factories_gen.go`. En este ejemplo, `moduleN` representa el alias numérico que el generador asigna a ese paquete:
+The generator also scans the other directories under `addons/`, sorts the modules, and updates `internal/modules/backend/factories_gen.go`. In this example, `moduleN` represents the numeric alias assigned to that package:
 
 ```go
 moduleN "github.com/GoEnterpricePlatform/goEP-core/addons/invoices/config"
 ```
 
-y registrará el adaptador:
+and it registers the adapter:
 
 ```go
 if err := moduleN.RegisterBackendModule(registry); err != nil {
@@ -155,31 +150,31 @@ if err := moduleN.RegisterBackendModule(registry); err != nil {
 }
 ```
 
-En el archivo real el alias sería `module0`, `module1` y así sucesivamente. Para `invoices`, el número depende de los nombres de todos los módulos presentes y de su orden alfabético. No lo elijas ni lo cambies a mano.
+In the actual file, the alias would be `module0`, `module1`, and so on. For `invoices`, the number depends on the names of all current modules and their alphabetical order. Do not choose or change it by hand.
 
-Después de regenerar, ejecuta la app normalmente:
+After regenerating, run the app as usual:
 
 ```powershell
 make run
 ```
 
-La compilación incluye `factories_gen.go`. Al arrancar, el backend llama a `NewCompiledRegistry()` para registrar las implementaciones en memoria y compara ese registro con los manifiestos descubiertos en `addons/`. Después recorre los módulos en orden de dependencias; el estado de ciclo de vida determina si cada uno recibe el mux público o uno aislado para sus rutas API.
+The build includes `factories_gen.go`. At startup, the backend calls `NewCompiledRegistry()` to register implementations in memory and compares that registry with the manifests discovered under `addons/`. It then traverses modules in dependency order; lifecycle state determines whether each module receives the public mux or an isolated mux for its API routes.
 
-## Relación con MongoDB
+## Relationship to MongoDB
 
-El generador **no se conecta a MongoDB y no escribe datos**. Solo lee archivos y genera `factories_gen.go` en el repositorio.
+The generator **does not connect to MongoDB or write data**. It only reads files and generates `factories_gen.go` in the repository.
 
-La aplicación sí usa MongoDB durante el arranque para consultar y guardar el estado de ciclo de vida de los módulos (por ejemplo, si están instalados o habilitados). Ese proceso está separado de la generación del registro. Generar el archivo no instala ni habilita un módulo en la base de datos.
+The application does use MongoDB at startup to read and save module lifecycle state (for example, whether modules are installed or enabled). This process is separate from registry generation. Generating the file does not install or enable a module in the database.
 
-## Si olvidas regenerar
+## If you forget to regenerate
 
-- **Agregaste un módulo y ejecutas `make run` sin generar:** el descubrimiento encontrará su manifiesto, pero el registro compilado no tendrá su implementación. El backend informará que el módulo descubierto no tiene implementación compilada.
-- **Eliminaste el paquete del módulo y no regeneraste:** `factories_gen.go` puede seguir importando el paquete eliminado y la compilación fallará.
-- **Eliminaste solo el manifiesto y no regeneraste:** el registro puede contener una fábrica que ya no tiene manifiesto, y la validación del arranque fallará.
-- **Cambiaste lógica dentro de un módulo existente:** no necesitas regenerar mientras sigan iguales la lista de módulos, el manifiesto y su registrador (`RegisterBackendModule` o `RegisterWebModule`).
+- **You add a module and run `make run` without generating:** discovery finds its manifest, but the compiled registry does not contain its implementation. The backend reports that the discovered module has no compiled implementation.
+- **You remove a module package without regenerating:** `factories_gen.go` may still import the removed package and the build fails.
+- **You remove only the manifest without regenerating:** the registry may contain a factory without a manifest, and startup validation fails.
+- **You change logic inside an existing module:** regeneration is unnecessary as long as the module list, manifest, and registrar (`RegisterBackendModule` or `RegisterWebModule`) stay the same.
 
-## Errores que puede reportar
+## Reported errors
 
-La generación se detiene si no puede leer un manifiesto, falta `name`, un módulo backend no tiene exactamente un constructor con la forma esperada o falta el registrador correspondiente al tipo. Corrige el módulo señalado y vuelve a ejecutar `go generate ./internal/modules/backend`.
+Generation stops if it cannot read a manifest, the `name` field is missing, a backend module does not have exactly one constructor with the expected shape, or the registrar for its type is missing. Fix the module named in the error and run `go generate ./internal/modules/backend` again.
 
-Los archivos generados deben incluirse en el cambio junto con los archivos del módulo. Así, quien compile el repositorio obtiene los mismos registros sin ejecutar el generador al arrancar la aplicación.
+Include generated files in the change with the module files. This gives anyone building the repository the same registries without running the generator at application startup.

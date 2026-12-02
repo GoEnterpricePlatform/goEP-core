@@ -1,21 +1,19 @@
+# MOR Modularity Notes
 
-To design the modular architecture for the mor we must take into account
-- A mor supplier is used such as paddle or polar but not both
-- Each supplier handles differently: paddle you can create separate prices polar no 
-- then just an adapter would not be enough
+When designing the modular architecture for a MOR, consider the following:
 
-Who will be in charge of bringing the plans why?
-- /plans only brings the plans but the price is not there at all and we cannot call 
-- some provider because it would generate plan dependencies and it should be the other way around
-- then to bring the plans it will be within each provider to get plans from there we join it with the data
-  from each source
-- Of course, before enabling the supplier, all the data must be synchronized from the suppliers.
-  and also with the collection
-- How do you use one or the other then?
-- For example, inside paddle we can use Google Pay from your dashboar you can configure Google
-- Since they are subcriptions I will be consulting the subpiptions at paddle, generally there are not many records
-  so I'll just be checking
+- A MOR uses one provider, such as Paddle or Polar, but not both at the same time.
+- Providers handle pricing differently: Paddle lets you create separate prices, while Polar does not. An adapter alone may not be enough.
 
+## Plan and price ownership
 
-- doble habilitar debes tener relacionado los productos y validar que la relacion plan con plan de paddle
- no sea  nulo por que  en tiempo de ejecucion alguien puede crear el producto, y estara nil
+Which component should provide plans, and why?
+
+- `/plans` returns plans, but it does not include prices. Calling a provider from this endpoint would create a dependency in the wrong direction.
+- Each provider should retrieve its own plans, then join them with data from that source.
+- Before enabling a provider, synchronize its data with the local collection.
+- Decide how to select one provider or the other.
+- For example, Paddle supports Google Pay configuration in its dashboard.
+- Subscriptions can be queried from Paddle. There are generally few records, so periodic checks should be sufficient.
+
+Before enabling both providers, associate the products and validate the Paddle plan-to-plan relationship. A product may be created at runtime without this relationship, leaving it nil.

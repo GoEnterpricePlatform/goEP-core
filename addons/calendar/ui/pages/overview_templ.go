@@ -4460,10 +4460,8 @@ func dayNumberClass(today, inPeriod bool) string {
 }
 
 func weekdayName(locale string, day time.Weekday) string {
-	if locale == "en" {
-		return [...]string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}[day]
-	}
-	return [...]string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"}[day]
+	keys := [...]string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
+	return calendarText(locale, "calendar.weekday."+keys[day])
 }
 
 type choice struct {
@@ -4476,16 +4474,21 @@ type recurrenceChoice struct {
 }
 
 func weekdayOptions(locale string) []choice {
-	if locale == "en" {
-		return []choice{{1, "Mon"}, {2, "Tue"}, {3, "Wed"}, {4, "Thu"}, {5, "Fri"}, {6, "Sat"}, {0, "Sun"}}
+	keys := []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+	values := []int{1, 2, 3, 4, 5, 6, 0}
+	options := make([]choice, len(keys))
+	for i, key := range keys {
+		options[i] = choice{values[i], calendarText(locale, "calendar.weekday.short."+key)}
 	}
-	return []choice{{1, "Lun"}, {2, "Mar"}, {3, "Mié"}, {4, "Jue"}, {5, "Vie"}, {6, "Sáb"}, {0, "Dom"}}
+	return options
 }
 func recurrenceOptions(locale string) []recurrenceChoice {
-	if locale == "en" {
-		return []recurrenceChoice{{"none", "Does not repeat"}, {"daily", "Every day"}, {"weekly", "Every week"}, {"monthly", "Every month"}, {"yearly", "Every year"}, {"custom", "Custom"}}
+	values := []string{"none", "daily", "weekly", "monthly", "yearly", "custom"}
+	options := make([]recurrenceChoice, len(values))
+	for i, value := range values {
+		options[i] = recurrenceChoice{value, calendarText(locale, "calendar.recurrence."+value)}
 	}
-	return []recurrenceChoice{{"none", "No se repite"}, {"daily", "Todos los días"}, {"weekly", "Cada semana"}, {"monthly", "Cada mes"}, {"yearly", "Cada año"}, {"custom", "Personalizada"}}
+	return options
 }
 
 func recurrenceIs(rule domain.Recurrence, value string) bool {
@@ -4500,25 +4503,13 @@ func recurrenceUnit(rule domain.Recurrence) string {
 func recurrenceUnitLabel(locale string, rule domain.Recurrence) string {
 	switch recurrenceUnit(rule) {
 	case "weekly":
-		if locale == "en" {
-			return "week(s)"
-		}
-		return "semana(s)"
+		return calendarText(locale, "calendar.unit.week")
 	case "monthly":
-		if locale == "en" {
-			return "month(s)"
-		}
-		return "mes(es)"
+		return calendarText(locale, "calendar.unit.month")
 	case "yearly":
-		if locale == "en" {
-			return "year(s)"
-		}
-		return "año(s)"
+		return calendarText(locale, "calendar.unit.year")
 	default:
-		if locale == "en" {
-			return "day(s)"
-		}
-		return "día(s)"
+		return calendarText(locale, "calendar.unit.day")
 	}
 }
 func recurrenceInterval(rule domain.Recurrence) string {

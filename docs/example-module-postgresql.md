@@ -1,50 +1,46 @@
-# Ejemplo: módulo PostgreSQL con tablas
+# Example: PostgreSQL Module with Tables
 
-Este ejemplo crea el módulo `inventario` con una tabla de productos.
+This example creates an `inventory` module with a product table.
 
-## 1. Crear el módulo
+## 1. Create the module
 
-Desde la raíz del repositorio:
+From the repository root:
 
 ```sh
-go run ./cmd/goep create-module inventario
+go run ./cmd/goep create-module inventory
 ```
 
-El CLI pregunta qué base de datos usará el módulo. PostgreSQL es la primera
-opción y la predeterminada si presionas Enter. También puedes elegir MongoDB,
-ambas bases o ninguna. Para evitar la pregunta, indica `--database`, por
-ejemplo `--database postgresql`.
+The CLI asks which database the module will use. PostgreSQL is the first option and the default when you press Enter. You can also choose MongoDB, both databases, or neither. To skip the prompt, pass `--database`, for example `--database postgresql`.
 
-Al elegir PostgreSQL (o ambas bases), el CLI crea esta base de migración:
+When you choose PostgreSQL (or both databases), the CLI creates this migration directory:
 
 ```text
-addons/inventario/database/postgresql/migrations/
+addons/inventory/database/postgresql/migrations/
 ├── 000001_initial.up.sql
 └── 000001_initial.down.sql
 ```
 
-Los archivos incluyen comentarios para completar con las tablas iniciales y
-su reversión. El CLI regenera los embeds y registros Go al terminar.
+The files include comments where you can add the initial tables and their rollback. The CLI regenerates the Go embeds and registries when it finishes.
 
-## 2. Declarar PostgreSQL
+## 2. Declare PostgreSQL
 
-El manifiesto ya declara PostgreSQL cuando se selecciona esa opción:
+The manifest already declares PostgreSQL when that option is selected:
 
 ```json
 {
-  "name": "inventario",
+  "name": "inventory",
   "version": "1.0.0",
-  "summary": "Gestión de inventario",
+  "summary": "Inventory management",
   "depends": [],
   "database_providers": ["postgresql"]
 }
 ```
 
-Si el módulo también usa MongoDB, incluye ambos proveedores en la lista.
+If the module also uses MongoDB, include both providers in the list.
 
-## 3. Completar la migración inicial
+## 3. Complete the initial migration
 
-Edita `000001_initial.up.sql` y agrega la tabla de productos:
+Edit `000001_initial.up.sql` and add the product table:
 
 ```sql
 CREATE TABLE tb_inventory_product (
@@ -55,39 +51,32 @@ CREATE TABLE tb_inventory_product (
 );
 ```
 
-En `000001_initial.down.sql`, escribe la reversión:
+In `000001_initial.down.sql`, add the rollback:
 
 ```sql
 DROP TABLE IF EXISTS tb_inventory_product;
 ```
 
-Las migraciones ya aplicadas no se editan. Para cambiar la tabla después,
-agrega `000002_...up.sql` y su reversión.
+Do not edit migrations that have already been applied. To change the table later, add `000002_...up.sql` and its rollback.
 
-## 4. Regenerar el registro
+## 4. Regenerate the registry
 
-Después de agregar los archivos SQL, ejecuta:
+After adding the SQL files, run:
 
 ```sh
 go generate ./internal/modules/backend
 ```
 
-Esto genera el embed del módulo en su carpeta `migrations/` y lo agrega a
-`internal/modules/migrations/addons_gen.go`. El CLI de creación no puede hacerlo por
-adelantado porque todavía no existían las migraciones.
+This generates the module embed in its `migrations/` directory and adds it to `internal/modules/migrations/addons_gen.go`. The creation CLI cannot do this in advance because the migrations do not exist yet.
 
-## 5. Aplicar la migración
+## 5. Apply the migration
 
-Configura `PG_DB_URI` para la base destino y ejecuta:
+Configure `PG_DB_URI` for the target database and run:
 
 ```sh
 make migrate-up
 ```
 
-El runner aplicará primero las migraciones de core y luego las de `inventario`
-según sus dependencias. PostgreSQL registrará el avance en
-`schema_migrations_inventario`.
+The runner applies core migrations first, followed by `inventory` migrations according to their dependencies. PostgreSQL records progress in `schema_migrations_inventory`.
 
-`go run ./cmd/goep schema` no es necesario para este flujo: solo regenera el
-bundle de referencia `schema.sql` y el reset de desarrollo; no ejecuta SQL en
-la base.
+`go run ./cmd/goep schema` is not needed for this workflow: it only regenerates the reference `schema.sql` bundle and the development reset script; it does not run SQL against the database.

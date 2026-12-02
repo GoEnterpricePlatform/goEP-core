@@ -1,33 +1,33 @@
-# Arquitectura modular de GoEP Core
+# GoEP Core Modular Architecture
 
-Esta guía describe cómo agregar y compilar addons de backend. Los módulos oficiales se enlazan estáticamente: el manifiesto permite descubrir metadatos, pero no carga código Go desde disco. Agregar una implementación requiere regenerar el registro y compilar una nueva versión del ejecutable.
+This guide explains how to add and compile backend addons. Official modules are linked statically: manifests provide discoverable metadata, but do not load Go code from disk. Adding an implementation requires regenerating the registry and building a new executable.
 
-## Sabores de composición
+## Composition flavors
 
-`backend.Config.Flavor` selecciona cómo se componen los addons. Si se omite, el valor vacío usa `backend.FlavorLite`. El servidor principal (`cmd/api/server/v1`) declara `FlavorManaged` explícitamente.
+`backend.Config.Flavor` selects how addons are composed. If omitted, the empty value selects `backend.FlavorLite`. The main server (`cmd/api/server/v1`) explicitly declares `FlavorManaged`.
 
-- **Lite (`lite`, predeterminado):** descubre y valida los addons, resuelve sus dependencias y los inicializa en orden. Todos los módulos backend compatibles con el proveedor de base de datos quedan cargados y sus rutas API se registran. No consulta ni crea estado de ciclo de vida y no usa la colección `goep_core_modules`.
-- **Managed (`managed`):** conserva el ciclo de vida existente de instalación y habilitación persistidas. Es el sabor anterior, disponible para retomarlo cuando se implemente la administración de módulos desde la aplicación.
+- **Lite (`lite`, default):** discovers and validates addons, resolves dependencies, and initializes them in order. All backend modules compatible with the database provider are loaded and their API routes are registered. It does not read or create lifecycle state and does not use the `goep_core_modules` collection.
+- **Managed (`managed`):** preserves the existing persisted install and enable lifecycle. This is the previous flavor, available to resume when in-app module administration is implemented.
 
-El registro generado sigue enlazando los addons estáticamente en ambos sabores. "Lite" simplifica su carga en tiempo de arranque; no instala código Go desde el directorio de addons.
+The generated registry statically links addons in both flavors. “Lite” simplifies startup loading; it does not install Go code from the addons directory.
 
-La implementación está separada en `internal/modules/backend/lite/` y `internal/modules/backend/managed/`. El despacho, los tipos de configuración y la composición de servicios compartidos permanecen en `internal/modules/backend/`. Las migraciones y el esquema PostgreSQL de `goep_core_modules` también pertenecen a `managed/`; `make migrate-up` aplica Managed para coincidir con el servidor actual, mientras que `make migrate-lite-up` aplica solo las migraciones de addons.
+The implementation is split between `internal/modules/backend/lite/` and `internal/modules/backend/managed/`. Dispatch, configuration types, and shared service composition remain in `internal/modules/backend/`. The PostgreSQL migrations and schema for `goep_core_modules` also belong to `managed/`; `make migrate-up` applies Managed migrations to match the current server, while `make migrate-lite-up` applies addon migrations only.
 
-## Ciclo de vida del sabor managed
+## Managed lifecycle
 
-Esta sección documenta el sabor `managed`; no describe el arranque predeterminado.
+This section documents the `managed` flavor; it does not describe the default startup path.
 
-- **Disponible:** su manifiesto fue descubierto y existe una fábrica compilada para el mismo nombre.
-- **Instalado:** el estado persistido indica `installed: true`.
-- **Habilitado:** el estado indica `enabled: true`; sus rutas API se registran en el mux público durante el arranque.
+- **Available:** its manifest was discovered and a compiled factory exists with the same name.
+- **Installed:** persisted state contains `installed: true`.
+- **Enabled:** state contains `enabled: true`; its API routes are registered on the public mux at startup.
 
-El estado es global para la instalación de GoEP Core y se guarda en MongoDB, en `goep_core_modules`. Una instalación con esa colección vacía instala y habilita los módulos oficiales descubiertos. En arranques posteriores se utiliza el estado guardado. Si la colección no está vacía, los módulos sin documento quedan deshabilitados.
+State is global to the GoEP Core installation and is stored in MongoDB in `goep_core_modules`. On a fresh installation with an empty collection, discovered official modules are installed and enabled. Later startups use the saved state. If the collection is not empty, modules without a document remain disabled.
 
-El cambio de estado se aplica en el siguiente arranque. Web App todavía no forma parte del ciclo de vida: los servicios backend se construyen para que sus páginas sigan funcionando, mientras que las rutas API de módulos deshabilitados quedan aisladas.
+State changes take effect on the next startup. Web App is not yet part of the lifecycle: backend services are built so its pages continue to work, while API routes for disabled modules are isolated.
 
-## Agregar un módulo backend
+## Add a backend module
 
-1. Crea el directorio y el manifiesto bajo `addons/`:
+1. Create the directory and manifest under `addons/`:
 
    ```json
    {
@@ -38,25 +38,25 @@ El cambio de estado se aplica en el siguiente arranque. Web App todavía no form
    }
    ```
 
-   Para el módulo de IA existente, el directorio y el nombre son `ai-tool-calling`.
+   The existing AI module uses `ai-tool-calling` as both its directory and name.
 
-2. Implementa el módulo y su constructor Go en `addons/<nombre>/config/`. El paquete debe exponer exactamente un constructor con esta forma: `func New...Module(ModuleConfig) (*Module, error)`. El generador lo detecta automáticamente.
+2. Implement the module and its Go constructor in `addons/<name>/config/`. The package must expose exactly one constructor with this shape: `func New...Module(ModuleConfig) (*Module, error)`. The generator detects it automatically.
 
-3. Implementa `RegisterBackendModule(*modules.Registry) error` en el mismo paquete. Este adaptador arma el `ModuleConfig` tipado, obtiene dependencias con `modules.RequireService[T]` y publica contratos para otros módulos con `modules.ProvideService[T]`. Declara en `depends` los módulos que proveen esos contratos.
+3. Implement `RegisterBackendModule(*modules.Registry) error` in the same package. This adapter builds the typed `ModuleConfig`, obtains dependencies with `modules.RequireService[T]`, and provides contracts to other modules with `modules.ProvideService[T]`. Add dependencies to `depends` for the modules that provide those contracts.
 
-4. Regenera el registro compilado:
+4. Regenerate the compiled registry:
 
    ```powershell
    go generate ./internal/modules/backend
    ```
 
-   El generador lee los manifiestos directos de `addons/` y actualiza `internal/modules/backend/factories_gen.go`. No edites ese archivo generado ni agregues imports manuales a `factories.go`.
+   The generator reads direct manifests under `addons/` and updates `internal/modules/backend/factories_gen.go`. Do not edit the generated file or add manual imports to `factories.go`.
 
-5. El backend inicializa el adaptador automáticamente según `depends`; no agregues una llamada al constructor en `internal/modules/backend/composition.go`. Si otro código de infraestructura, como `cmd/api/server/v1`, necesita un servicio del nuevo módulo, expón ese módulo desde `backend.Modules` y conecta ese servicio allí.
+5. The backend initializes the adapter automatically based on `depends`; do not call the constructor from `internal/modules/backend/composition.go`. If other infrastructure code, such as `cmd/api/server/v1`, needs a service from the new module, expose it through `backend.Modules` and connect it at that application boundary.
 
-6. Añade pruebas para el manifiesto, la fábrica, las dependencias, los contratos requeridos y las rutas públicas del módulo.
+6. Add tests for the manifest, factory, dependencies, required contracts, and the module's public routes.
 
-7. En la última parte, ejecuta las pruebas del sistema modular y genera un nuevo binario:
+7. Run the modular system tests and build a new binary:
 
    ```powershell
    go generate ./internal/modules/backend
@@ -66,11 +66,11 @@ El cambio de estado se aplica en el siguiente arranque. Web App todavía no form
    go build ./cmd/api/env/prod
    ```
 
-## Administrar el ciclo de vida desde Go
+## Managing lifecycle from Go
 
-El bootstrap devuelve el `*lifecycle.Manager` en `backend.Modules.Lifecycle`. El manager ofrece `List`, `Install`, `Enable` y `Disable`; comprueba que las dependencias estén instaladas y habilitadas, y no elimina datos del módulo al deshabilitarlo.
+The bootstrap returns a `*lifecycle.Manager` in `backend.Modules.Lifecycle`. The manager provides `List`, `Install`, `Enable`, and `Disable`; it checks that dependencies are installed and enabled, and does not remove module data when disabling a module.
 
-Ejemplo desde código de backend que ya recibió `backend.Modules`:
+Example from backend code that has received `backend.Modules`:
 
 ```go
 if err := backend.Lifecycle.Install(ctx, "reports"); err != nil {
@@ -81,7 +81,7 @@ if err := backend.Lifecycle.Enable(ctx, "reports"); err != nil {
 }
 ```
 
-Para deshabilitarlo:
+To disable the module:
 
 ```go
 if err := backend.Lifecycle.Disable(ctx, "reports"); err != nil {
@@ -89,17 +89,15 @@ if err := backend.Lifecycle.Disable(ctx, "reports"); err != nil {
 }
 ```
 
-La aplicación aún no expone endpoints ni un comando CLI para administrar módulos. Las operaciones anteriores son la API interna para integrarlas desde una interfaz administrativa. Evita editar documentos directamente: el manager valida dependencias y mantiene las marcas de tiempo y versión.
+The application does not yet expose endpoints or a CLI command for module administration. These operations are the internal API for integration with an administrative interface. Uninstalling is not implemented. The current policy is to disable a module first and, when uninstall is implemented, remove only its state document; data collections will not be deleted automatically.
 
-La desinstalación no está implementada. La política actual es deshabilitar primero y, cuando se implemente la operación, retirar solo el documento de estado; las colecciones de datos no se borrarán automáticamente.
+## Testing with MongoDB
 
-## Pruebas con MongoDB
-
-La suite normal no requiere un servidor MongoDB. Para correr además la prueba de persistencia real entre dos conexiones, configura `GOEP_TEST_MONGODB_URI` apuntando a una instancia de pruebas:
+The standard suite does not require a MongoDB server. To also run the real persistence test across two connections, set `GOEP_TEST_MONGODB_URI` to a test instance:
 
 ```powershell
 $env:GOEP_TEST_MONGODB_URI = "mongodb://localhost:27017"
 go test ./internal/modules/lifecycle -run TestMongoStorePersistsStateAcrossClients
 ```
 
-La prueba usa una base temporal con nombre único y la elimina al finalizar. No apuntes esta variable a una base con datos importantes.
+The test uses a uniquely named temporary database and removes it when finished. Do not point this variable at a database with important data.

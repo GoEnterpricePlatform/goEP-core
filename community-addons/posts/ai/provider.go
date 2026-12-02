@@ -349,7 +349,7 @@ func (p *Provider) GetAITools() []contract.ToolDefinition {
 								},
 								"description": map[string]interface{}{
 									"type":    "string",
-									"example": "Identificador único del post",
+									"example": "Unique post identifier",
 								},
 								"example": map[string]interface{}{
 									"type":    "string",
@@ -361,18 +361,18 @@ func (p *Provider) GetAITools() []contract.ToolDefinition {
 						"example": []map[string]interface{}{
 							{
 								"name":        "id",
-								"description": "Identificador único del post",
+								"description": "Unique post identifier",
 								"example":     "12345",
 							},
 							{
 								"name":        "title",
-								"description": "Título del post",
+								"description": "Post title",
 								"example":     "Create http server",
 							},
 							{
 								"name":        "description",
-								"description": "Palabra clave en la descripción",
-								"example":     "servidor HTTP",
+								"description": "Keyword in the description",
+								"example":     "HTTP server",
 							},
 						},
 					},

@@ -174,11 +174,11 @@ func visibleCalendars(calendars []domain.Calendar, claims *claim.AccessTokenClai
 
 func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	if !h.canAccessCalendar(r, r.FormValue("calendar_id")) {
-		http.Error(w, "No tienes acceso a este calendario.", http.StatusForbidden)
+		http.Error(w, "You do not have access to this calendar.", http.StatusForbidden)
 		return
 	}
 	event, err := eventFromForm(r)
@@ -194,7 +194,7 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) updateEvent(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	if event, err := h.Events.Get(r.Context(), r.FormValue("id")); err != nil || !h.canAccessCalendar(r, event.CalendarID) {
@@ -219,7 +219,7 @@ func (h *Handler) updateEvent(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) deleteEvent(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	if event, err := h.Events.Get(r.Context(), r.FormValue("id")); err != nil || !h.canAccessCalendar(r, event.CalendarID) {
@@ -313,7 +313,7 @@ func (h *Handler) redirectEventError(w http.ResponseWriter, r *http.Request, dia
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	calendar, err := h.Calendars.Create(r.Context(), domain.Calendar{Name: r.FormValue("name"), Description: r.FormValue("description"), Color: r.FormValue("color")})
@@ -326,7 +326,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	if !h.canAccessCalendar(r, r.FormValue("id")) {
@@ -343,7 +343,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	if !h.canAccessCalendar(r, r.FormValue("id")) {
@@ -369,7 +369,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) updateAccess(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario no válido.", http.StatusBadRequest)
+		http.Error(w, "Invalid form.", http.StatusBadRequest)
 		return
 	}
 	calendarID := strings.TrimSpace(r.FormValue("id"))

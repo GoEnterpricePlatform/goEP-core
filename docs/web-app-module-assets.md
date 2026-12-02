@@ -1,24 +1,24 @@
-# Hoja de ruta: assets de Web App propiedad de cada módulo
+# Roadmap: Web App Assets Owned by Each Module
 
-## Decisión propuesta
+## Proposed decision
 
-Sí hay cambios importantes. Los archivos fuente pasarían de estar centralizados en `addons/web-app/src/ts` a vivir junto al módulo que los usa, dentro de `addons/<módulo>/static/`. Para hacer funcionar ese cambio hay que actualizar el compilador de TypeScript, la salida que se sirve, la inclusión de archivos en producción y las referencias de las plantillas.
+This requires significant changes. Source files would move from the centralized `addons/web-app/src/ts` directory to the module that uses them, under `addons/<module>/static/`. Supporting this change requires updates to the TypeScript compiler, served output, production file inclusion, and template references.
 
-Esta propuesta cubre solo la Web App GoEP del backend. **Next.js queda fuera de este alcance.**
+This proposal covers only the GoEP backend Web App. **Next.js is out of scope.**
 
-La fase 1 establece el contrato descrito aquí y hace que `go run ./cmd/goep create-module` cree su estructura. Las fases posteriores conectarán el compilador, las URLs de las plantillas y el build de producción.
+Phase 1 establishes the contract described here and makes `go run ./cmd/goep create-module` create its structure. Later phases connect the compiler, template URLs, and production build.
 
-## Cómo funciona hoy
+## Current behavior
 
-Actualmente, las fuentes TypeScript están en `addons/web-app/src/ts/modules/`. El compilador de [cmd/api/env/dev/ts-compiler/main.go](../cmd/api/env/dev/ts-compiler/main.go) tiene un `entryMap` escrito manualmente y genera JavaScript en `addons/web-app/resources/static/js/`.
+TypeScript sources are currently in `addons/web-app/src/ts/modules/`. The compiler in [cmd/api/env/dev/ts-compiler/main.go](../cmd/api/env/dev/ts-compiler/main.go) has a manually maintained `entryMap` and generates JavaScript under `addons/web-app/resources/static/js/`.
 
-La Web App sirve `/static/` desde `addons/web-app/resources/static/`. En desarrollo usa el directorio del disco; en producción [resources/static_prod.go](../addons/web-app/resources/static_prod.go) incluye `static/` en el ejecutable mediante `go:embed`. Las plantillas referencian esas rutas con `resources.StaticPath(...)`.
+The Web App serves `/static/` from `addons/web-app/resources/static/`. In development it uses the directory on disk; in production, [resources/static_prod.go](../addons/web-app/resources/static_prod.go) embeds `static/` in the executable with `go:embed`. Templates reference these paths with `resources.StaticPath(...)`.
 
-El compilador TypeScript se ejecuta aparte. El target actual `make run` inicia el servidor Go, pero no ejecuta ese compilador automáticamente.
+The TypeScript compiler runs separately. The current `make run` target starts the Go server but does not run that compiler automatically.
 
-## Estructura propuesta
+## Proposed structure
 
-Las fuentes y archivos originales pertenecen a cada módulo:
+Each module owns its source and original files:
 
 ```text
 addons/
@@ -27,36 +27,36 @@ addons/
     ├── config/
     ├── domain/
     └── static/
-        ├── assets.json       # Entradas que se deben compilar
+        ├── assets.json       # Entries to compile
         ├── src/
         │   ├── ts/
         │   └── css/
-        └── public/           # Imágenes y archivos que no requieren compilación
+        └── public/           # Images and files that do not need compilation
 ```
 
-Los recursos globales siguen en `addons/web-app/resources/static/`: favicon, CSS base de la Web App y librerías compartidas. Los archivos generados permanecen dentro del módulo, por ejemplo:
+Global resources remain in `addons/web-app/resources/static/`: the favicon, base Web App CSS, and shared libraries. Generated files stay in the module, for example:
 
 ```text
 addons/identity/static/
 ├── assets.json
 ├── src/
 ├── public/
-└── dist/                     # Salida generada; no editar a mano
+└── dist/                     # Generated output; do not edit by hand
     ├── js/
     ├── css/
     └── public/
 
 addons/web-app/resources/static/
 ├── assets/favicon.ico
-├── css/app.css               # CSS base de toda la Web App
-└── js/libs/                  # Librerías compartidas
+├── css/app.css               # Base CSS for the entire Web App
+└── js/libs/                  # Shared libraries
 ```
 
-Cada módulo conserva sus fuentes, recursos públicos y salida compilada. El servidor mantiene URLs como `/static/modules/identity/js/...`: en desarrollo resuelve esa URL directamente a `addons/identity/static/dist/`; en producción cada addon embebe su propio `static/dist/` y el registro generado de `internal/modules/backend/` reúne esos sistemas de archivos. El prefijo `modules/<módulo>/` evita choques entre módulos.
+Each module keeps its sources, public resources, and compiled output. The server keeps URLs such as `/static/modules/identity/js/...`: in development it resolves the URL directly to `addons/identity/static/dist/`; in production each addon embeds its own `static/dist/`, and the generated registry in `internal/modules/backend/` gathers those filesystems. The `modules/<module>/` prefix prevents collisions between modules.
 
-### Contrato de `static/assets.json`
+### `static/assets.json` contract
 
-La fase 1 fija este formato inicial:
+Phase 1 defines this initial format:
 
 ```json
 {
@@ -70,108 +70,108 @@ La fase 1 fija este formato inicial:
 }
 ```
 
-- `version` identifica el formato del manifiesto de assets.
-- `scripts` enumera los puntos de entrada TypeScript, no cada archivo importado por esos puntos de entrada.
-- `styles` enumera los puntos de entrada CSS.
-- Las rutas son relativas a `addons/<nombre>/static/`, usan `/` y no deben salir de esa carpeta.
-- Ambos arreglos pueden estar vacíos, como en el módulo esqueleto.
-- Los archivos dentro de `static/public/` son recursos públicos sin compilación y se copian manteniendo la ruta relativa.
+- `version` identifies the asset manifest format.
+- `scripts` lists TypeScript entry points, not every file imported by those entry points.
+- `styles` lists CSS entry points.
+- Paths are relative to `addons/<name>/static/`, use `/`, and must stay within that directory.
+- Both arrays can be empty, as they are in the module scaffold.
+- Files under `static/public/` are public resources that need no compilation and are copied with their relative paths intact.
 
-La salida conserva el nombre relativo del archivo y lo genera dentro de `static/dist/`. La URL agrega una carpeta por módulo. Por ejemplo:
+Output preserves the file's relative name under `static/dist/`. The URL adds a directory for each module. For example:
 
-| Fuente | Salida generada | URL pública |
+| Source | Generated output | Public URL |
 | --- | --- | --- |
 | `static/src/ts/validations/index.ts` | `addons/identity/static/dist/js/validations/index.js` | `/static/modules/identity/js/validations/index.js` |
 | `static/src/css/identity.css` | `addons/identity/static/dist/css/identity.css` | `/static/modules/identity/css/identity.css` |
 | `static/public/images/logo.svg` | `addons/identity/static/dist/public/images/logo.svg` | `/static/modules/identity/public/images/logo.svg` |
 
-En la tabla, las rutas de salida son absolutas desde la raíz del repositorio. En producción `resources.StaticPath(...)` transforma la URL a su ruta con hash.
+In the table, output paths are relative to the repository root. In production, `resources.StaticPath(...)` maps the URL to its hashed path.
 
-## Fases propuestas
+## Proposed phases
 
-### Fase 1: cerrar el contrato de assets por módulo — implementada
+### Phase 1: define the per-module asset contract — implemented
 
-- Estructura estándar: `addons/<nombre>/static/{assets.json,src/ts,src/css,public}`.
-- Formato `assets.json` versión 1 con listas `scripts` y `styles`.
-- Salida generada en `addons/<nombre>/static/dist/` y URLs bajo `modules/<nombre>/`.
-- Favicon, CSS base y librerías compartidas permanecen en `web-app/resources/static/`.
-- `go run ./cmd/goep create-module` genera las carpetas, un `assets.json` vacío y una UI inicial (simple o dashboard) para un módulo nuevo. El CLI permite mostrarla dentro del sidebar compartido de Identity o como reemplazo de la pantalla del módulo.
+- Standard structure: `addons/<name>/static/{assets.json,src/ts,src/css,public}`.
+- Version 1 `assets.json` format with `scripts` and `styles` lists.
+- Generated output in `addons/<name>/static/dist/` and URLs under `modules/<name>/`.
+- The favicon, base CSS, and shared libraries remain in `web-app/resources/static/`.
+- `go run ./cmd/goep create-module` creates the directories, an empty `assets.json`, and an initial UI (simple or dashboard) for a new module. The CLI can place it in Identity's shared sidebar or use it as the module page.
 
-**Resultado:** el contrato y el esqueleto ya están definidos. El compilador todavía no descubre ni procesa estos manifiestos.
+**Result:** the contract and scaffold are defined. The compiler does not yet discover or process these manifests.
 
-### Fase 2: descubrir y compilar assets automáticamente — implementada
+### Phase 2: discover and compile assets automatically — implemented
 
-- Reemplazar el `entryMap` escrito a mano por descubrimiento de archivos TypeScript en el directorio legacy actual.
-- Recorrer módulos con `static/`, leer `assets.json` y validar versión, extensiones, ubicación y existencia de las entradas declaradas.
-- Compilar TypeScript y CSS declarados a `addons/<nombre>/static/dist/{js,css}/`.
-- Copiar `static/public/` a `addons/<nombre>/static/dist/public/`.
-- Informar qué módulo o entrada causó un error.
-- Mantener temporalmente los TS de `addons/web-app/src/ts/` compilándose en sus rutas actuales para no romper las páginas antes de la fase 4.
+- Replace the manually maintained `entryMap` with TypeScript file discovery in the current legacy directory.
+- Scan modules with `static/`, read `assets.json`, and validate its version, extensions, paths, and declared entry files.
+- Compile declared TypeScript and CSS to `addons/<name>/static/dist/{js,css}/`.
+- Copy `static/public/` to `addons/<name>/static/dist/public/`.
+- Report which module or entry caused an error.
+- Temporarily keep compiling TypeScript from `addons/web-app/src/ts/` to its current paths so pages keep working before phase 4.
 
-**Resultado:** agregar un módulo con assets ya no requiere editar una lista global del compilador. Las fuentes de Identity aún no se han movido; eso ocurrirá en la fase 4.
+**Result:** adding a module with assets no longer requires editing a global compiler list. Identity sources have not moved yet; that happens in phase 4.
 
-### Fase 3: conectar desarrollo y producción — implementada
+### Phase 3: connect development and production — implemented
 
-- `task run` ejecuta el watcher del compilador TS y el proceso de estilos/plantillas de desarrollo. El servidor de desarrollo usa el tag `dev` y sirve los archivos generados desde el disco.
-- El compilador observa las entradas TS/CSS declaradas y sincroniza cambios, altas y eliminaciones en `addons/*/static/public/`.
-- `task build` prepara primero las dependencias generadas y luego compila Go, porque `go:embed` solo incluye los archivos presentes durante la compilación.
-- `task docker:build` prepara esos mismos archivos antes de ejecutar `docker build`. El Dockerfile solo compila la aplicación y empaqueta el resultado.
-- Mantener las URLs hash de producción que genera `hashfs` mediante `resources.StaticPath(...)`.
-- Limpiar `addons/*/static/dist/` antes de cada generación para no conservar archivos de módulos o entradas eliminados.
+- `task run` starts the TypeScript compiler watcher and the development styles/templates process. The development server uses the `dev` build tag and serves generated files from disk.
+- The compiler watches declared TypeScript/CSS entries and syncs changes, additions, and removals under `addons/*/static/public/`.
+- `task build` prepares generated dependencies before compiling Go, because `go:embed` includes only files present at compile time.
+- `task docker:build` prepares those same files before running `docker build`. The Dockerfile only compiles the application and packages the result.
+- Keep production hash URLs generated by `hashfs` through `resources.StaticPath(...)`.
+- Clean `addons/*/static/dist/` before each generation so files from removed modules or entries are not retained.
 
-**Resultado:** los mismos assets y URLs funcionan en desarrollo y en el ejecutable de producción.
+**Result:** the same assets and URLs work in development and in the production executable.
 
 #### Comandos
 
 ```sh
-# Arrancar el entorno de desarrollo (incluye los watchers de Taskfile).
+# Start the development environment (includes the Taskfile watchers).
 task run
 
-# Generar Templ, CSS y assets TS; después compilar el binario de producción.
+# Generate Templ, CSS, and TypeScript assets, then build the production binary.
 task build
 
-# Generar primero los assets y construir la imagen Docker.
+# Generate assets, then build the Docker image.
 task docker:build
 ```
 
-`task docker:build` es el flujo recomendado para Docker, ya que ejecuta la generación en el host antes de construir la imagen. Si se invoca `docker build` directamente, hay que ejecutar antes `task deps` para que `go:embed` encuentre la salida generada dentro del contexto Docker.
+`task docker:build` is the recommended Docker workflow because it generates files on the host before building the image. If you run `docker build` directly, first run `task deps` so `go:embed` can find generated output in the Docker context.
 
-### Fase 4: migrar Identity y actualizar sus plantillas — implementada
+### Phase 4: migrate Identity and update its templates — implemented
 
-- Mover las validaciones TypeScript de Identity a `addons/identity/static/src/ts/validations/` y declarar `index.ts` en `addons/identity/static/assets.json`.
-- Actualizar las páginas de inicio y registro de administrador para usar `resources.StaticPath("modules/identity/js/validations/index.js")`.
-- Tratar los bundles del navegador y los archivos bajo `static/public/` como recursos públicos. No contienen secretos ni sustituyen la autorización de las API.
-- El handler estático sirve esos archivos aunque el módulo esté deshabilitado; el ciclo de vida actual no filtra `/static/` por estado de módulo.
+- Move Identity's TypeScript validation files to `addons/identity/static/src/ts/validations/` and declare `index.ts` in `addons/identity/static/assets.json`.
+- Update the admin sign-in and sign-up pages to use `resources.StaticPath("modules/identity/js/validations/index.js")`.
+- Treat browser bundles and files under `static/public/` as public resources. They contain no secrets and do not replace API authorization.
+- The static handler serves these files even if the module is disabled; the current lifecycle does not filter `/static/` by module state.
 
-**Resultado:** las fuentes editables y la declaración de assets de Identity viven con el módulo, y sus páginas apuntan a la salida generada bajo `modules/identity/`.
+**Result:** editable sources and Identity's asset declaration live with the module, and its pages use the generated output under `modules/identity/`.
 
-## Qué significa instalar o desinstalar
+## What installing or uninstalling means
 
-Poner fuentes en `addons/<módulo>/static/` organiza y entrega propiedad de esos archivos al módulo. No hace que Go cargue o elimine código en caliente.
+Placing sources in `addons/<module>/static/` organizes those files under the module that owns them. It does not make Go load or remove code at runtime.
 
-- Agregar o quitar un módulo del código requiere regenerar el registro backend y reconstruir la aplicación.
-- Los assets de los addons quedan incluidos en la build de producción; el servidor solo expone los archivos bajo `dist/`.
-- El ciclo de vida de la aplicación puede habilitar o deshabilitar módulos ya compilados. Los archivos estáticos son públicos y no se filtran por ese estado.
-- No se guardan los archivos de assets en MongoDB.
+- Adding or removing a module from the code requires regenerating the backend registry and rebuilding the application.
+- Addon assets are included in the production build; the server exposes only files under `dist/`.
+- The application lifecycle can enable or disable already compiled modules. Static files are public and are not filtered by that state.
+- Asset files are not stored in MongoDB.
 
-## Cambios involucrados
+## Areas affected
 
-La migración afecta varios puntos del repositorio:
+The migration affects several parts of the repository:
 
-| Área | Cambio |
+| Area | Change |
 | --- | --- |
-| `cmd/api/env/dev/ts-compiler` | Descubrimiento de manifiestos de assets y compilación por módulo |
-| `go run ./cmd/goep create-module` | Esqueleto estático para módulos nuevos |
-| `addons/web-app/resources` | Mantener el servicio común y el embedding de la salida generada |
-| Plantillas Templ | Actualizar las URLs de scripts, estilos e imágenes de módulo |
-| `Taskfile.yml` y flujo de build | Ejecutar compilación de assets antes de compilar el binario o la imagen |
-| Ciclo de vida | Los assets estáticos son públicos y no se filtran por estado de módulo |
+| `cmd/api/env/dev/ts-compiler` | Discover asset manifests and compile each module's assets |
+| `go run ./cmd/goep create-module` | Generate a static scaffold for new modules |
+| `addons/web-app/resources` | Keep the shared service and embed generated output |
+| Templ templates | Update module script, style, and image URLs |
+| `Taskfile.yml` and build workflow | Compile assets before building the binary or image |
+| Lifecycle | Static assets are public and not filtered by module state |
 
-La migración de Identity sirve como ejemplo del contrato para los próximos módulos.
+The Identity migration is an example of the contract for future modules.
 
-## Fuera de alcance
+## Out of scope
 
 - Assets de Next.js.
-- Cambiar el favicon o eliminar los recursos compartidos de Web App.
+- Changing the favicon or removing shared Web App resources.
 - Guardar assets en MongoDB.
-- Cargar paquetes Go dinámicamente sin reconstruir el ejecutable.
+- Loading Go packages dynamically without rebuilding the executable.

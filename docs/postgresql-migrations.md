@@ -1,136 +1,84 @@
-# Esquemas y migraciones PostgreSQL
+# PostgreSQL Schemas and Migrations
 
-Esta guía distingue el ensamblado del esquema (`goep schema`) de las
-migraciones versionadas que cambian una base de datos.
+This guide distinguishes schema assembly (`goep schema`) from versioned migrations that change a database.
 
-## Qué hace `go run ./cmd/goep schema`
+## What `go run ./cmd/goep schema` does
 
-Desde la raíz del repositorio, el comando lee estos archivos fuente:
+From the repository root, the command reads these source files:
 
-| Propietario | Archivo fuente |
+| Owner | Source file |
 | --- | --- |
 | identity | `addons/identity/database/postgresql/schema.sql` |
 | posts | `addons/posts/database/postgresql/schema.sql` |
 | catalog | `addons/catalog/database/postgresql/schema.sql` |
 | billing | `addons/billing/database/postgresql/schema.sql` |
 
-Con ellos genera `schema.sql` y `dev_reset.sql` bajo
-`internal/clients/postgresql/model/`. También genera `managed_schema.sql` para
-el esquema exclusivo del sabor Managed:
+It generates `schema.sql` and `dev_reset.sql` under `internal/clients/postgresql/model/`. It also generates `managed_schema.sql` for the Managed-only schema:
 
-- `schema.sql`: una copia ensamblada de los esquemas fuente, con `IF NOT EXISTS`
-  en tablas e índices.
-- `dev_reset.sql`: primero elimina las tablas incluidas y luego agrega el
-  esquema ensamblado. **Es destructivo; úsalo solo en una base descartable de
-  desarrollo.**
-- `managed_schema.sql`: se ensambla desde las migraciones `.up.sql` del flavor
-  Managed y contiene `goep_core_modules`; no forma parte del esquema Lite ni
-  del reset predeterminado.
+- `schema.sql`: an assembled copy of the source schemas, with `IF NOT EXISTS` for tables and indexes.
+- `dev_reset.sql`: first drops the included tables, then adds the assembled schema. **This is destructive; use it only with a disposable development database.**
+- `managed_schema.sql`: assembled from Managed flavor `.up.sql` migrations and contains `goep_core_modules`; it is not part of the Lite schema or default reset.
 
-El comando no se conecta a PostgreSQL, no ejecuta SQL y no cambia el historial
-de migraciones. La aplicación tampoco ejecuta `schema.sql` al arrancar. Estos
-archivos sirven como referencia y para el flujo de reset local.
+The command does not connect to PostgreSQL, execute SQL, or change migration history. The application does not run `schema.sql` at startup either. These files are references and support the local reset workflow.
 
-Actualmente la lista de archivos fuente está escrita explícitamente en
-`internal/cli/schema.go`. Por eso, crear un addon nuevo no lo agrega
-automáticamente a `schema.sql`.
+The source file list is currently explicit in `internal/cli/schema.go`. Therefore, creating a new addon does not automatically add it to `schema.sql`.
 
-## Cuándo ejecutar `schema`
+## When to run `schema`
 
-Ejecuta `go run ./cmd/goep schema` —o `make schema`— después de modificar uno de
-los archivos fuente `schema.sql` y quieras actualizar el bundle de referencia y
-el reset local.
+Run `go run ./cmd/goep schema` (or `make schema`) after editing one of the source `schema.sql` files when you want to update the reference bundle and local reset.
 
-No es necesario ejecutarlo al crear un módulo vacío. `go run
-./cmd/goep create-module <nombre>` crea el esqueleto del addon y regenera los
-registros Go, pero no crea tablas ni ejecuta `schema`.
+You do not need to run it when creating an empty module. `go run ./cmd/goep create-module <name>` creates the addon scaffold and regenerates Go registries, but does not create tables or run `schema`.
 
-Si el addon nuevo va a usar PostgreSQL y quieres que su esquema aparezca en el
-bundle generado, crea `addons/<nombre>/database/postgresql/schema.sql`, añade
-ese archivo a la lista de `files` en `internal/cli/schema.go` y luego ejecuta
-`go run ./cmd/goep schema`. El orden debe respetar las claves foráneas entre
-módulos.
+If a new addon will use PostgreSQL and you want its schema in the generated bundle, create `addons/<name>/database/postgresql/schema.sql`, add that file to the `files` list in `internal/cli/schema.go`, and then run `go run ./cmd/goep schema`. The order must respect foreign keys between modules.
 
-## Cómo agregar una migración
+## Add a migration
 
-Las migraciones aplicables a una base viven con el propietario del esquema:
+Database migrations live with the schema owner:
 
 ```text
-addons/<nombre>/database/postgresql/migrations/
+addons/<name>/database/postgresql/migrations/
 ├── 000001_create_example.up.sql
 └── 000001_create_example.down.sql
 ```
 
-El sabor Managed mantiene la migración del ciclo de vida en
-`internal/modules/backend/managed/migrations/` y su esquema de referencia en
-`internal/modules/backend/managed/postgresql/schema.sql`. El conjunto Lite no
-incluye esos archivos en `schema.sql` ni en `dev_reset.sql`. Usa números
-crecientes por módulo. Cada `up` describe el cambio hacia adelante y cada
-`down` su reversión. Una migración que ya se desplegó se considera inmutable:
-para modificar el esquema después, agrega otra migración.
+The Managed flavor keeps its lifecycle migration in `internal/modules/backend/managed/migrations/` and its reference schema in `internal/modules/backend/managed/postgresql/schema.sql`. The Lite set does not include those files in `schema.sql` or `dev_reset.sql`. Use increasing numbers per module. Each `up` describes a forward change and each `down` rolls it back. A migration that has already been deployed is immutable: add another migration to change the schema.
 
-Para un addon:
+For an addon:
 
-1. Declara `"postgresql"` en `database_providers` dentro de `manifest.json`.
-2. Crea el par numerado `.up.sql` y `.down.sql` en la carpeta del módulo.
-3. Regenera el código de embed y el registro desde la raíz:
+1. Declare `"postgresql"` in `database_providers` in `manifest.json`.
+2. Create a numbered `.up.sql` and `.down.sql` pair in the module directory.
+3. Regenerate the embedded code and registry from the repository root:
 
    ```powershell
    go generate ./internal/modules/backend
    ```
 
-   `create-module` ya ejecuta este paso al crear el esqueleto. Si agregas las
-   migraciones después, vuelve a ejecutarlo.
+   `create-module` runs this step when creating the scaffold. If you add migrations later, run it again.
 
-4. Revisa `addons/<nombre>/database/postgresql/migrations/migrations_gen.go` y
-   `internal/modules/migrations/addons_gen.go`; son archivos generados y no se editan
-   manualmente.
-5. Aplica las migraciones a la base deseada:
+4. Review `addons/<name>/database/postgresql/migrations/migrations_gen.go` and `internal/modules/migrations/addons_gen.go`; these files are generated and must not be edited manually.
+5. Apply the migrations to the target database:
 
    ```powershell
    make migrate-up
    ```
 
-El registro generado incluye los addons backend que declaran PostgreSQL y
-tienen migraciones `.up.sql`. El runner los ordena por `depends`. Los addons
-web y los que no declaran PostgreSQL no se incluyen.
+The generated registry includes backend addons that declare PostgreSQL and have `.up.sql` migrations. The runner orders them by `depends`. Web addons and addons without PostgreSQL are excluded.
 
-## Flujo al crear un módulo con el CLI
+## Module creation through the CLI
 
 ```text
 go run ./cmd/goep create-module reports
-    └─ crea addons/reports/ y su manifest.json
-    └─ ejecuta go generate ./internal/modules/backend
-       └─ regenera fábricas, assets y el registro de migraciones
+    └─ creates addons/reports/ and its manifest.json
+    └─ runs go generate ./internal/modules/backend
+       └─ regenerates factories, assets, and the migration registry
 ```
 
-El esqueleto no contiene un esquema PostgreSQL ni migraciones, así que el
-registro de migraciones no tendrá una entrada para el módulo hasta que añadas
-un archivo `.up.sql` y regeneres. El comando `schema` es independiente y no se
-ejecuta durante `create-module`.
+The scaffold does not contain a PostgreSQL schema or migrations, so the migration registry will not include the module until you add an `.up.sql` file and regenerate. The `schema` command is separate and is not run by `create-module`.
 
-## Aplicar y revertir en bases de datos
+## Apply and roll back in databases
 
-`make migrate-up` aplica la migración de ciclo de vida Managed y luego las
-migraciones de addons en orden de dependencias, como la API configurada con
-`FlavorManaged`. Usa `make migrate-lite-up` para aplicar solo las migraciones de
-addons.
-Cada propietario mantiene su propia tabla de versiones:
-`schema_migrations_managed` y `schema_migrations_<módulo>`.
+`make migrate-up` applies the Managed lifecycle migration, then addon migrations in dependency order, matching the API configured with `FlavorManaged`. Use `make migrate-lite-up` to apply addon migrations only. Each owner maintains its own version table: `schema_migrations_managed` and `schema_migrations_<module>`.
 
-`make migrate-down` revierte el conjunto Managed; `make migrate-lite-down`
-revierte el conjunto Lite. Revisa el SQL `down` antes de usarlo: puede eliminar
-tablas o datos. En producción, respalda la base y aplica `migrate-up` antes de
-iniciar la nueva versión.
+`make migrate-down` rolls back the Managed set; `make migrate-lite-down` rolls back the Lite set. Review the `down` SQL before using it because it may remove tables or data. In production, back up the database and run `migrate-up` before starting the new version.
 
-La API no aplica migraciones al arrancar. En desarrollo y producción, ejecuta
-el comando de migraciones explícitamente contra la base que corresponda.
-
-para mas adelante
-```
-migrate-managed-up:
-	@go run ./cmd/migration/main.go up managed
-
-migrate-managed-down:
-	@go run ./cmd/migration/main.go down managed
-```
+The API does not apply migrations at startup. In development and production, explicitly run the migration command against the appropriate database.
