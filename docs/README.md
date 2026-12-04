@@ -2,6 +2,8 @@
 
 The [GoEP Core modular architecture guide](modular-architecture.md) provides an overview.
 
+For test commands, generated mocks, and coverage guidance, see [Testing](testing.md).
+
 For a step-by-step guide to adding a module, see [Add a Backend Module](add-module.md).
 
 To distinguish source schemas from schema assembly and PostgreSQL migrations, see [PostgreSQL Schemas and Migrations](postgresql-migrations.md).

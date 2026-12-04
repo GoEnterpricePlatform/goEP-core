@@ -59,6 +59,9 @@ CONTRIBUTING*
 CHANGELOG*
 LICENSE*
 
+# Testing
+mocks/
+
 # Community addons are mounted/managed separately from the core image
 community-addons/
 
