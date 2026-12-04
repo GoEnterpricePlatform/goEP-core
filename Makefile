@@ -19,14 +19,14 @@ build:
 # Only `go test ./...` is required.
 # `findstr` is used on Windows to hide "[no test files]" lines.
 test:
-	go test ./... | findstr /v "[no test files]"
+	go test -v ./addons/... ./cmd/... ./internal/... | findstr /v "[no test files]"
 
 compose-dev:
 	@docker-compose -f docker-compose.dev.yml --env-file .env up
 
 ## Other optional commands to improve the development experience 
 git-diff:
-	@git diff --staged -- . ':(exclude)go.mod' ':(exclude)go.sum' ':(exclude)*_templ.go' ':(exclude)*.bru' ':(exclude)addons/web-app/resources/static/js/libs/**' ':(exclude)*.js.map' ':(exclude)addons/web-app/resources/static/css/app.css'
+	@git diff --staged -- . ':(exclude)go.mod' ':(exclude)go.sum' ':(exclude)*_templ.go' ':(exclude)*.bru' ':(exclude)mocks/**' ':(exclude)addons/web-app/resources/static/js/libs/**' ':(exclude)*.js.map' ':(exclude)addons/web-app/resources/static/css/app.css'
 
 docker-build:
 	@docker build -t goep-core:latest .
