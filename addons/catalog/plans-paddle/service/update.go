@@ -70,6 +70,9 @@ func (s *Service) Update(ctx context.Context, id string, paddlePlan *paddleD.Pad
 		if paddleStatus == "" {
 			paddleStatus = existing.Status
 		}
+		if paddleStatus == "" {
+			paddleStatus = base.Status
+		}
 		if !isSupportedPlanItemStatus(paddleStatus) {
 			return sharedD.NewAppError(sharedD.ErrCodeInvalidParams, "invalid Paddle plan item status")
 		}

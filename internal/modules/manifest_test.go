@@ -77,10 +77,10 @@ func TestAddonManifests(t *testing.T) {
 		depends []string
 	}{
 		{name: "identity"},
-		{name: "posts", depends: []string{"identity"}},
-		{name: "billing", depends: []string{"identity"}},
+		{name: "billing", depends: []string{"identity", "catalog"}},
+		{name: "calendar", depends: []string{"identity"}},
 		{name: "catalog", depends: []string{"identity"}},
-		{name: "ai-tool-calling", depends: []string{"posts"}},
+		{name: "communication", depends: []string{"identity"}},
 	}
 
 	for _, tt := range tests {
