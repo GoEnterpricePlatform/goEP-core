@@ -36,7 +36,7 @@ func TestDiscoveryFindsRepositoryAddons(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Discover(repository addons) error = %v", err)
 	}
-	wantCore := []string{"ai-tool-calling", "billing", "catalog", "identity", "posts"}
+	wantCore := []string{"billing", "calendar", "catalog", "communication", "identity"}
 	got := manifestNames(manifests)
 	for _, want := range wantCore {
 		if !containsName(got, want) {
