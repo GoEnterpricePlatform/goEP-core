@@ -31,7 +31,7 @@ git-diff:
 docker-build:
 	@docker build -t goep-core:latest .
 
-# you can choose between lite and managed
+# IMPORTANT: until further notice, use only Lite migrations; do not run Managed migrations.
 migrate-up:
 	@go run ./cmd/migration/main.go up lite
 

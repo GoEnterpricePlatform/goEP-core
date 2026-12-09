@@ -1,0 +1,56 @@
+name: CI checks
+run-name: Checks · ${{ github.ref_name }}
+
+# Reusable checks called by each environment workflow. Manual runs execute this file's jobs only.
+on:
+  # The workflow file must exist on the default branch; the UI lets you choose another ref to check.
+  # Manual dispatch runs only this file's checks job, not an environment pipeline.
+  workflow_dispatch:
+  # Lets dev.yml, staging.yml, and prod.yml call the checks as a dependency.
+  workflow_call:
+
+# Give the automatic GITHUB_TOKEN read access to source files for checkout; no write access is needed.
+permissions:
+  contents: read
+
+jobs:
+  # Run unit tests, verify Lite migrations from an empty database, then compile the production API.
+  checks:
+    name: Tests, Go build, and Lite migrations from zero
+    runs-on: ubuntu-latest
+    services:
+      # Start a disposable PostgreSQL instance for the clean migration check.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: goep_core
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d goep_core"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # The migration runner uses this disposable database through PG_DB_URI.
+      PG_DB_URI: postgres://postgres:postgres@localhost:5432/goep_core?sslmode=disable
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      # Use the Go version declared in go.mod and cache dependencies.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      # Run the repository's Go test suites.
+      - name: Run Go tests
+        run: go test ./addons/... ./cmd/... ./internal/...
+      # Verify that the full Lite migration chain builds an empty database from zero.
+      - name: Apply Lite migrations to the empty CI database
+        run: go run ./cmd/migration/main.go up lite
+      # Compile the production API entrypoint after the clean migration chain passes.
+      - name: Build production API binary
+        run: go build -tags=prod -o "$RUNNER_TEMP/goep-core" ./cmd/api/env/prod

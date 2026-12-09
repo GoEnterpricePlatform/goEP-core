@@ -4,14 +4,14 @@ This guide explains how to add and compile backend addons. Official modules are 
 
 ## Composition flavors
 
-`backend.Config.Flavor` selects how addons are composed. If omitted, the empty value selects `backend.FlavorLite`. The main server (`cmd/api/server/v1`) explicitly declares `FlavorManaged`.
+`backend.Config.Flavor` selects how addons are composed. If omitted, the empty value selects `backend.FlavorLite`. The main server (`cmd/api/server/v1`) explicitly declares `FlavorLite`.
 
 - **Lite (`lite`, default):** discovers and validates addons, resolves dependencies, and initializes them in order. All backend modules compatible with the database provider are loaded and their API routes are registered. It does not read or create lifecycle state and does not use the `goep_core_modules` collection.
 - **Managed (`managed`):** preserves the existing persisted install and enable lifecycle. This is the previous flavor, available to resume when in-app module administration is implemented.
 
 The generated registry statically links addons in both flavors. “Lite” simplifies startup loading; it does not install Go code from the addons directory.
 
-The implementation is split between `internal/modules/backend/lite/` and `internal/modules/backend/managed/`. Dispatch, configuration types, and shared service composition remain in `internal/modules/backend/`. The PostgreSQL migrations and schema for `goep_core_modules` also belong to `managed/`; `make migrate-up` applies Managed migrations to match the current server, while `make migrate-lite-up` applies addon migrations only.
+The implementation is split between `internal/modules/backend/lite/` and `internal/modules/backend/managed/`. Dispatch, configuration types, and shared service composition remain in `internal/modules/backend/`. The PostgreSQL migrations and schema for `goep_core_modules` also belong to `managed/`. Until further notice, do not apply Managed migrations; `make migrate-up` applies the Lite addon migrations only. See `docs/postgresql-migrations.md` for the current migration policy.
 
 ## Managed lifecycle
 

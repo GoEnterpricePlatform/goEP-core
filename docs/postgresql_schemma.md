@@ -29,11 +29,10 @@ backend addons that declare PostgreSQL support. Run
 runner then applies the generated registry in `depends` order.
 
 Run `make migrate-up` on a new database and before deploying a new application
-version. It matches the API's `FlavorManaged`, creating the lifecycle table and
-applying addon migrations. Use `make migrate-lite-up` for Lite-only databases.
-`make migrate-down` rolls back the Managed migration set; `make migrate-lite-down`
-rolls back the Lite set. Review down SQL before running it because it may remove
-data.
+version. It applies only the Lite addon migrations, matching the API's
+`FlavorLite`. `make migrate-down` rolls back the Lite migrations. Managed
+migrations are not to be used until further notice. Review down SQL before
+running it because it may remove data.
 
 ## Schema design reminders
 

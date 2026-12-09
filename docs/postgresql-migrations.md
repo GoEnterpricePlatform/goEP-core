@@ -2,6 +2,8 @@
 
 This guide distinguishes schema assembly (`goep schema`) from versioned migrations that change a database.
 
+> **Migration policy:** until further notice, use only the Lite migration set. Do not run `up managed` or `down managed`, directly or through automation. The Managed migration code remains in the repository, but it is out of use for now.
+
 ## What `go run ./cmd/goep schema` does
 
 From the repository root, the command reads these source files:
@@ -77,8 +79,14 @@ The scaffold does not contain a PostgreSQL schema or migrations, so the migratio
 
 ## Apply and roll back in databases
 
-`make migrate-up` applies the Managed lifecycle migration, then addon migrations in dependency order, matching the API configured with `FlavorManaged`. Use `make migrate-lite-up` to apply addon migrations only. Each owner maintains its own version table: `schema_migrations_managed` and `schema_migrations_<module>`.
+`make migrate-up` applies only addon migrations in dependency order (Lite). `make migrate-down` rolls back one addon migration per owner (Lite). Each addon maintains its own version table: `tb_<module>_schema_migrations`. Managed migrations are intentionally not exposed by the Makefile and must not be run until this policy changes.
 
-`make migrate-down` rolls back the Managed set; `make migrate-lite-down` rolls back the Lite set. Review the `down` SQL before using it because it may remove tables or data. In production, back up the database and run `migrate-up` before starting the new version.
+Review the `down` SQL before using it because it may remove tables or data. In production, back up the database and run `migrate-up` before starting the new version.
+
+## CI and development migrations
+
+The workflows are split by purpose: `checks.yml` is reusable and runs Go tests, compiles the production API, and applies Lite migrations to an empty PostgreSQL 17 service. Pull requests call it directly; `dev.yml`, `staging.yml`, and `prod.yml` call it before their environment-specific steps. After migrations, each branch workflow builds the Docker image locally as its final job. The image is not pushed to a registry; the runner discards it after validating the Dockerfile.
+
+On a push to `dev`, Lite migrations run only when `PG_DB_URI` exists in the GitHub `dev` environment; otherwise they are skipped. A push to `staging` waits at the protected GitHub `staging` environment; use that pause to manually back up prod in Dockploy and restore it into staging, then approve the job. Staging uses its environment secret `PG_DB_URI`, rehearses Lite against a temporary copy of staging, and applies the migrations to the real staging database if rehearsal passes. A push to `prod` waits at the protected GitHub `prod` environment; take a fresh manual prod backup before approving. It then rehearses Lite against a temporary copy of prod and applies migrations to the real database if rehearsal passes. Each environment uses its own `PG_DB_URI`; it is optional only in `dev`. The workflow dumps for rehearsal are temporary on the GitHub runner and deleted after each job; they do not replace recoverable backups configured in Dockploy. Pull requests and manual checks do not alter environment databases. To migrate a local database, set `PG_DB_URI` in `.env` and run `make migrate-up`.
 
 The API does not apply migrations at startup. In development and production, explicitly run the migration command against the appropriate database.

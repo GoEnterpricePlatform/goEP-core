@@ -1,0 +1,37 @@
+name: Local container build
+
+# Reuse this after the environment migrations to validate the Dockerfile without publishing.
+on:
+  workflow_call:
+    inputs:
+      # Caller identifies which environment this local image build belongs to.
+      image_environment:
+        required: true
+        type: string
+
+# The local build only checks out source; it does not publish packages or change repository contents.
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    name: Build Docker image locally
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      # Pass GitHub context values as shell environment variables rather than interpolating them into script text.
+      - name: Build Docker image
+        env:
+          REPOSITORY_NAME: ${{ github.repository }}
+          IMAGE_ENVIRONMENT: ${{ inputs.image_environment }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          # Docker image repository names must be lowercase.
+          repository="$(printf '%s' "$REPOSITORY_NAME" | tr '[:upper:]' '[:lower:]')"
+          # Example: owner/repository:staging-42.
+          image_tag="${repository}:${IMAGE_ENVIRONMENT}-${RUN_NUMBER}"
+          # Build from the repository root (.) using its Dockerfile and .dockerignore.
+          docker build --tag "$image_tag" .
+          # Print the tag so it is visible in the Actions log.
+          echo "Built local image: $image_tag"
