@@ -12,6 +12,7 @@ func TestParseManifest(t *testing.T) {
 		"name": "posts",
 		"version": "1.0.0",
 		"summary": "Post management",
+		"active": true,
 		"depends": ["identity"]
 	}`))
 	if err != nil {
@@ -55,10 +56,10 @@ func TestParseManifestRejectsInvalidJSONAndInconsistentDependencies(t *testing.T
 	}{
 		{name: "malformed JSON", json: `{"name":`, want: "decode module manifest"},
 		{name: "unknown field", json: `{"name":"posts","version":"1.0.0","depend":"identity"}`, want: "unknown field"},
-		{name: "trailing JSON", json: `{"name":"posts","version":"1.0.0"} {}`, want: "multiple JSON values"},
-		{name: "empty dependency", json: `{"name":"posts","version":"1.0.0","depends":[""]}`, want: "depends entries must not be empty"},
-		{name: "self dependency", json: `{"name":"posts","version":"1.0.0","depends":["posts"]}`, want: "cannot depend on itself"},
-		{name: "duplicate dependency", json: `{"name":"posts","version":"1.0.0","depends":["identity","identity"]}`, want: "duplicate dependency"},
+		{name: "trailing JSON", json: `{"name":"posts","version":"1.0.0","active":true} {}`, want: "multiple JSON values"},
+		{name: "empty dependency", json: `{"name":"posts","version":"1.0.0","active":true,"depends":[""]}`, want: "depends entries must not be empty"},
+		{name: "self dependency", json: `{"name":"posts","version":"1.0.0","active":true,"depends":["posts"]}`, want: "cannot depend on itself"},
+		{name: "duplicate dependency", json: `{"name":"posts","version":"1.0.0","active":true,"depends":["identity","identity"]}`, want: "duplicate dependency"},
 	}
 
 	for _, tt := range tests {

@@ -2,6 +2,7 @@
   "name": "calendar",
   "version": "1.0.0",
   "summary": "calendar module",
+  "active": true,
   "icon": "static/public/icon.svg",
   "ui": {"style": "dashboard", "layout": "replace"},
   "depends": ["identity"],

@@ -20,11 +20,11 @@ func NewDiscovery(root string) *Discovery {
 	return &Discovery{root: root}
 }
 
-// Discover validates child manifests and returns backend modules. A directory
+// Discover validates child manifests and returns active backend modules. A directory
 // without manifest.json is treated as an incomplete addon and causes an error.
 // Web modules are validated but omitted. Discovery never loads or executes Go source files.
 func (d *Discovery) Discover() ([]Manifest, error) {
-	manifests, err := d.DiscoverAll()
+	manifests, err := d.DiscoverActiveAll()
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,22 @@ func (d *Discovery) Discover() ([]Manifest, error) {
 	return backend, nil
 }
 
-// DiscoverAll validates and returns backend and web module manifests sorted by name.
+// DiscoverActiveAll validates and returns only modules included in the compiled runtime.
+func (d *Discovery) DiscoverActiveAll() ([]Manifest, error) {
+	manifests, err := d.DiscoverAll()
+	if err != nil {
+		return nil, err
+	}
+	active := make([]Manifest, 0, len(manifests))
+	for _, manifest := range manifests {
+		if manifest.IsActive() {
+			active = append(active, manifest)
+		}
+	}
+	return active, nil
+}
+
+// DiscoverAll validates and returns all backend and web module manifests, including inactive ones, sorted by name.
 func (d *Discovery) DiscoverAll() ([]Manifest, error) {
 	rootInfo, err := os.Stat(d.root)
 	if err != nil {

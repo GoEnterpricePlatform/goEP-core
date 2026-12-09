@@ -23,8 +23,22 @@ func run(args []string) error {
 	}
 
 	switch args[0] {
-	case "create-module", "module":
+	case "create-module":
 		return cli.CreateModule(args[1:])
+	case "module":
+		if len(args) > 1 {
+			switch args[1] {
+			case "activate", "deactivate":
+				return cli.ManageModule(args[1:])
+			case "delete":
+				return cli.DeleteModule(args[2:])
+			}
+		}
+		if len(args) == 2 {
+			return cli.CreateModule(args[1:])
+		}
+		usage()
+		return fmt.Errorf("usage: go run ./cmd/goep module <create-name|activate|deactivate|delete>")
 	case "schema", "assemble-schema":
 		if len(args) != 1 {
 			return errors.New("schema does not accept arguments")
@@ -48,6 +62,8 @@ func interactive() error {
 	fmt.Println("  1) Create a module")
 	fmt.Println("  2) Assemble the PostgreSQL schema")
 	fmt.Println("  3) Regenerate the module registries")
+	fmt.Println("  4) Toggle a module active or inactive")
+	fmt.Println("  5) Delete a module")
 	fmt.Println("  q) Quit")
 	fmt.Print("Select an option: ")
 
@@ -79,6 +95,10 @@ func interactive() error {
 		return cli.AssembleSchema()
 	case "3":
 		return cli.GenerateModuleRegistry(nil)
+	case "4":
+		return cli.ManageModule(nil)
+	case "5":
+		return cli.DeleteModule(nil)
 	case "q", "Q":
 		return nil
 	default:
@@ -98,6 +118,10 @@ func usage() {
 	fmt.Println(`Usage:
   go run ./cmd/goep                         Open the interactive menu
   go run ./cmd/goep create-module <name>    Create a module
+  go run ./cmd/goep module activate <name>  Activate a module
+  go run ./cmd/goep module deactivate <name> Deactivate a module
+  go run ./cmd/goep module delete <name>    Delete a module (asks for confirmation)
+  go run ./cmd/goep module delete --yes <name> Delete a module without prompting
   go run ./cmd/goep schema                  Assemble schema.sql
   go run ./cmd/goep generate-module-registry [options]
 

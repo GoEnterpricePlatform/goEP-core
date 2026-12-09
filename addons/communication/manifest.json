@@ -2,6 +2,7 @@
   "name": "communication",
   "version": "1.0.0",
   "summary": "Chat · Channels · Direct Messages · Conversations",
+  "active": true,
   "icon": "static/public/icon.svg",
   "ui": {"style": "dashboard", "layout": "replace"},
   "depends": ["identity"],

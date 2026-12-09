@@ -1,33 +1,51 @@
-# Git metadata
+# Git metadata and repository instructions do not belong in the build context.
 .git/
+.github/
+.agents/
 .gitignore
+.dockerignore
+AGENTS.md
 
-# Local environment files and secrets (including the example file)
+# Documentation and project-level reference files are not needed by the Dockerfile.
+docs/
+README*
+CONTRIBUTING*
+CHANGELOG*
+LICENSE*
+
+# Local secrets and environment-specific configuration.
 .env
 .env.*
 
-# Local build output and runtime data
+# Compose files and local development task definitions.
+docker-compose*.yml
+docker-compose*.yaml
+compose*.yml
+compose*.yaml
+Taskfile.yml
+Makefile
+.task/
+
+# Root-level local build output and runtime data. Nested addon static/dist assets are kept for go:embed.
 bin/
 dist/
 build/
 tmp/
 temp/
-*_data/
-data/
-volumes/
-*.exe
-*.dll
-*.so
-*.dylib
+goep_core_data/
+
+# Exclude root test fixtures without matching addon source such as addons/web-app/mocks_data.
+mocks/
+testdata/
+fixtures/
 *.test
 *.out
 *.prof
 coverage/
 coverage.txt
 coverage.out
-.task/
 
-# Logs and editor/OS files
+# Logs, editor settings, and operating-system metadata.
 *.log
 logs/
 *.tmp
@@ -40,40 +58,20 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+*.exe
+*.dll
+*.so
+*.dylib
 
-# Development-only files
-docker-compose*.yml
-docker-compose*.yaml
-compose*.yml
-compose*.yaml
-Taskfile.yml
-Makefile
-testdata/
-fixtures/
-
-# Documentation, including Bruno API collections
-docs/
-README*
-**/README*
-CONTRIBUTING*
-CHANGELOG*
-LICENSE*
-
-# Testing
-mocks/
-
-# Community addons are mounted/managed separately from the core image
+# Community addons are loaded/managed separately; they are not imported by the core API build.
 community-addons/
 
-# Build-time sources with generated runtime/build outputs already present.
-# Keep *_templ.go and the compiled static assets; the Go build needs them.
+# Generated Go files and compiled static assets are kept; these source files are not needed at build time.
 **/*.templ
 **/*.ts
 **/*.tsx
 
-# Frontend package/build caches
+# Frontend package managers and build caches.
 **/node_modules/
 **/.next/
 **/out/
-
-goep_core_data/

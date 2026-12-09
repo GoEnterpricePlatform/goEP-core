@@ -2,6 +2,7 @@
   "name": "catalog",
   "version": "1.0.0",
   "summary": "Product plans, variations, and Paddle product mappings",
+  "active": true,
   "icon": "static/public/icon.svg",
   "depends": ["identity"],
   "database_providers": ["mongo", "postgresql"]

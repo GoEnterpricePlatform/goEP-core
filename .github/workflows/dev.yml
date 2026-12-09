@@ -1,0 +1,100 @@
+name: Dev pipeline
+# Show the source feature branch for PRs, and the branch name for pushes.
+run-name: Dev · ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+
+# dev.yml owns PR checks and the post-merge push pipeline for dev.
+on:
+  pull_request:
+    branches: [dev]
+    # Skip dev checks for documentation and repository metadata only.
+    paths-ignore:
+      - README*
+      - docs/**
+      - community-addons/**
+      - CONTRIBUTING*
+      - CHANGELOG*
+      - LICENSE*
+      - docker-compose*.yml
+      - docker-compose*.yaml
+      - compose*.yml
+      - compose*.yaml
+      - .gitignore
+      - AGENTS.md
+      - .agents/**
+      - Makefile
+      - Taskfile.yml
+      - .task/**
+  push:
+    branches: [dev]
+    # Skip dev migrations when a push changes only docs or local-only files.
+    paths-ignore:
+      - README*
+      - docs/**
+      - community-addons/**
+      - CONTRIBUTING*
+      - CHANGELOG*
+      - LICENSE*
+      - docker-compose*.yml
+      - docker-compose*.yaml
+      - compose*.yml
+      - compose*.yaml
+      - .gitignore
+      - AGENTS.md
+      - .agents/**
+      - Makefile
+      - Taskfile.yml
+      - .task/**
+
+# Limit the workflow token to source checkout; these jobs do not write to GitHub.
+permissions:
+  contents: read
+
+# Prevent two runs for the same ref from migrating dev concurrently.
+concurrency:
+  # For push this is refs/heads/dev; for a PR it is that PR's merge ref.
+  group: dev-${{ github.ref }}
+  # Keep an active run and queue up to 100 pending runs for this ref.
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  # Reuse the common Go tests, production build, and empty-database migration check.
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  # Validate the Docker image before any dev database migration; do not publish it.
+  build-image:
+    # Keep image builds out of PR runs, even when the optional migration is skipped.
+    if: github.event_name == 'push'
+    needs: checks
+    uses: ./.github/workflows/container-build.yml
+    with:
+      image_environment: dev
+
+  # Apply Lite only when the optional dev database URL exists.
+  migrate-dev:
+    name: Apply Lite migrations to dev (optional)
+    # A feature-branch PR only runs checks; only a push to dev can reach this job.
+    if: github.event_name == 'push'
+    needs: [checks, build-image]
+    runs-on: ubuntu-latest
+    # Loads dev's optional PG_DB_URI secret; omitting it skips the migration steps.
+    environment: dev
+    env:
+      # Same secret name as staging/prod; omit it from dev to skip this migration.
+      PG_DB_URI: ${{ secrets.PG_DB_URI }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Go
+        if: env.PG_DB_URI != ''
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Apply Lite migrations to dev
+        if: env.PG_DB_URI != ''
+        run: go run ./cmd/migration/main.go up lite
+      - name: Explain skipped dev migrations
+        if: env.PG_DB_URI == ''
+        run: echo "PG_DB_URI is not configured in the dev environment; dev migrations were skipped."

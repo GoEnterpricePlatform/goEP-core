@@ -20,13 +20,14 @@ var validModuleName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 func CreateModule(args []string) error {
 	flags := flag.NewFlagSet("create-module", flag.ContinueOnError)
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "Usage: go run ./cmd/goep create-module [--name \"Sales reports\"] [--summary \"Sales reports module\"] [--database postgresql|mongo|both|none] [--ui simple|dashboard] [--ui-layout topbar|replace] <module-name>")
+		fmt.Fprintln(flags.Output(), "Usage: go run ./cmd/goep create-module [--name \"Sales reports\"] [--summary \"Sales reports module\"] [--database postgresql|mongo|both|none] [--active active|inactive] [--ui simple|dashboard] [--ui-layout topbar|replace] <module-name>")
 		fmt.Fprintln(flags.Output(), "Example: go run ./cmd/goep create-module sales-reports")
 		flags.PrintDefaults()
 	}
 	moduleName := flags.String("name", "", "module display name (prompted when omitted)")
 	summary := flags.String("summary", "", "short module description (prompted when omitted)")
 	database := flags.String("database", "", "database provider: postgresql, mongo, both, or none (default: prompt)")
+	active := flags.String("active", "", "module availability: active or inactive (default: prompt)")
 	ui := flags.String("ui", "", "UI type: simple or dashboard (default: prompt)")
 	uiLayout := flags.String("ui-layout", "", "Show the GOEP CORE top bar: topbar or replace (default: prompt)")
 	if err := flags.Parse(args); err != nil {
@@ -53,6 +54,10 @@ func CreateModule(args []string) error {
 	if err != nil {
 		return err
 	}
+	moduleActive, err := chooseModuleActive(*active, input, os.Stdout)
+	if err != nil {
+		return err
+	}
 	uiType, err := chooseUIType(*ui, input, os.Stdout)
 	if err != nil {
 		return err
@@ -66,7 +71,7 @@ func CreateModule(args []string) error {
 	if err != nil {
 		return fmt.Errorf("find repository root: %w", err)
 	}
-	moduleDir, err := createModule(root, name, displayName, description, provider, uiType, uiPresentation)
+	moduleDir, err := createModule(root, name, displayName, description, provider, moduleActive, uiType, uiPresentation)
 	if err != nil {
 		return fmt.Errorf("create module: %w", err)
 	}
@@ -81,15 +86,23 @@ func CreateModule(args []string) error {
 	}
 	fmt.Println("Generating the module, asset, and migration registries...")
 
+	if err := generateModuleRegistries(root); err != nil {
+		return fmt.Errorf("module files were created at %s, but registry generation failed: %w", moduleDir, err)
+	}
+	if moduleActive {
+		fmt.Printf("Module %q is active and included in the compiled module registry.\n", name)
+	} else {
+		fmt.Printf("Module %q is inactive in the compiled app; any PostgreSQL migrations remain in the Lite registry.\n", name)
+	}
+	return nil
+}
+
+func generateModuleRegistries(root string) error {
 	generate := exec.Command("go", "generate", "./internal/modules/backend")
 	generate.Dir = root
 	generate.Stdout = os.Stdout
 	generate.Stderr = os.Stderr
-	if err := generate.Run(); err != nil {
-		return fmt.Errorf("module files were created at %s, but registry generation failed: %w", moduleDir, err)
-	}
-	fmt.Printf("Module %q is ready and included in the module, asset, migration, and translation registries.\n", name)
-	return nil
+	return generate.Run()
 }
 
 func chooseModuleText(value string, input *bufio.Reader, output *os.File, prompt, defaultValue string) (string, error) {
@@ -126,7 +139,7 @@ func humanizeModuleName(name string) string {
 	return strings.Join(words, " ")
 }
 
-func chooseUIType(value string, input io.Reader, output *os.File) (string, error) {
+func chooseUIType(value string, input *bufio.Reader, output *os.File) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if value != "" {
 		switch value {
@@ -143,7 +156,7 @@ func chooseUIType(value string, input io.Reader, output *os.File) (string, error
 	fmt.Fprintln(output, "  1) Simple: one page")
 	fmt.Fprintln(output, "  2) Dashboard (GoEP sidebar layout)")
 	fmt.Fprint(output, "Select [1]: ")
-	line, err := bufio.NewReader(input).ReadString('\n')
+	line, err := input.ReadString('\n')
 	if err != nil && len(line) == 0 {
 		return "", fmt.Errorf("read UI type: %w", err)
 	}
@@ -157,7 +170,7 @@ func chooseUIType(value string, input io.Reader, output *os.File) (string, error
 	}
 }
 
-func chooseUILayout(value string, input io.Reader, output *os.File) (string, error) {
+func chooseUILayout(value string, input *bufio.Reader, output *os.File) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if value != "" {
 		switch value {
@@ -175,7 +188,7 @@ func chooseUILayout(value string, input io.Reader, output *os.File) (string, err
 	fmt.Fprintln(output, "  1) Yes, include the top bar")
 	fmt.Fprintln(output, "  2) No, hide the top bar")
 	fmt.Fprint(output, "Select [2]: ")
-	line, err := bufio.NewReader(input).ReadString('\n')
+	line, err := input.ReadString('\n')
 	if err != nil && len(line) == 0 {
 		return "", fmt.Errorf("read UI layout: %w", err)
 	}
@@ -191,7 +204,7 @@ func chooseUILayout(value string, input io.Reader, output *os.File) (string, err
 	}
 }
 
-func chooseDatabaseProvider(value string, input io.Reader, output *os.File) (string, error) {
+func chooseDatabaseProvider(value string, input *bufio.Reader, output *os.File) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if value != "" {
 		switch value {
@@ -208,7 +221,7 @@ func chooseDatabaseProvider(value string, input io.Reader, output *os.File) (str
 	fmt.Fprintln(output, "  3) Both")
 	fmt.Fprintln(output, "  4) None")
 	fmt.Fprint(output, "Select [1]: ")
-	line, err := bufio.NewReader(input).ReadString('\n')
+	line, err := input.ReadString('\n')
 	if err != nil && len(line) == 0 {
 		return "", fmt.Errorf("read database provider: %w", err)
 	}
@@ -226,7 +239,36 @@ func chooseDatabaseProvider(value string, input io.Reader, output *os.File) (str
 	}
 }
 
-func createModule(root, name, displayName, summary, provider, uiType, uiLayout string) (string, error) {
+func chooseModuleActive(value string, input *bufio.Reader, output *os.File) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "true", "active":
+		return true, nil
+	case "false", "inactive":
+		return false, nil
+	case "":
+	default:
+		return false, fmt.Errorf("unsupported module state %q: choose active or inactive", value)
+	}
+
+	fmt.Fprintln(output, "Include this module in the compiled app?")
+	fmt.Fprintln(output, "  1) Active (default)")
+	fmt.Fprintln(output, "  2) Inactive")
+	fmt.Fprint(output, "Select [1]: ")
+	line, err := input.ReadString('\n')
+	if err != nil && len(line) == 0 {
+		return false, fmt.Errorf("read module state: %w", err)
+	}
+	switch strings.TrimSpace(line) {
+	case "", "1", "active":
+		return true, nil
+	case "2", "inactive":
+		return false, nil
+	default:
+		return false, fmt.Errorf("invalid module state %q: choose 1 or 2", strings.TrimSpace(line))
+	}
+}
+
+func createModule(root, name, displayName, summary, provider string, active bool, uiType, uiLayout string) (string, error) {
 	addonsDir := filepath.Join(root, "addons")
 	moduleDir := filepath.Join(addonsDir, name)
 	if _, err := os.Stat(moduleDir); err == nil {
@@ -242,7 +284,7 @@ func createModule(root, name, displayName, summary, provider, uiType, uiLayout s
 	defer os.RemoveAll(tempDir)
 
 	files := map[string]string{
-		"manifest.json": manifestTemplate(name, summary, provider, uiType, uiLayout),
+		"manifest.json": manifestTemplate(name, summary, provider, active, uiType, uiLayout),
 		filepath.Join("config", "module_config.go"):                   moduleConfigTemplateWithUI(name),
 		filepath.Join("config", "backend_module.go"):                  backendModuleTemplate(name),
 		filepath.Join("initializer", "permissions", "permissions.go"): permissionInitializerTemplate(name),
@@ -372,7 +414,7 @@ func goIdentifier(name string) string {
 	return strings.Join(parts, "")
 }
 
-func manifestTemplate(name, summary, provider, uiType, uiLayout string) string {
+func manifestTemplate(name, summary, provider string, active bool, uiType, uiLayout string) string {
 	providers := ""
 	switch provider {
 	case "postgresql":
@@ -389,10 +431,11 @@ func manifestTemplate(name, summary, provider, uiType, uiLayout string) string {
   "name": %q,
   "version": "1.0.0",
   "summary": %q,
+  "active": %t,
   "ui": {"style": %q, "layout": %q},
   "depends": ["identity"]%s
 }
-`, name, summary, uiType, uiLayout, providers)
+`, name, summary, active, uiType, uiLayout, providers)
 }
 
 func moduleConfigTemplateWithUI(name string) string {

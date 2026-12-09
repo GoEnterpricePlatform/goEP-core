@@ -25,6 +25,7 @@ It is used by developers who create or maintain backend modules:
 - When removing a module.
 - When changing which module packages should be compiled into the backend.
 - When adding or removing PostgreSQL migrations from an addon.
+- When activating, deactivating, or deleting a module with the CLI.
 
 You do not need to run it when starting the API or after every internal module change. `make run`, `go build`, and `go test` do not invoke `go generate` automatically.
 
@@ -50,9 +51,32 @@ go run ./cmd/goep generate-module-registry
 
 For normal development, use the CLI to create modules and `go generate` after manual changes. Do not edit `factories_gen.go` directly.
 
+## Module activity in the compiled app
+
+The required `active` field in `manifest.json` controls whether a module is linked into the running app. Every manifest must set it explicitly to `true` or `false`; the manifest reader and registry generator reject a missing or `null` value. The create command asks whether the new module should be active; a non-interactive command can use `--active active` or `--active inactive`.
+
+Use the CLI to change the state and regenerate the registries together:
+
+```powershell
+go run ./cmd/goep module activate invoices
+go run ./cmd/goep module deactivate invoices
+```
+
+The interactive menu also lists each module's current state and lets you toggle it. A module cannot be deactivated while an active module depends on it, and activation is blocked until its dependencies are active. These checks keep the generated runtime dependency graph usable.
+
+An inactive module is omitted from the compiled backend/web initializer registry, static asset registry, and translation catalog. **Its PostgreSQL migrations remain in the Lite migration registry.** Lite continues to apply the complete PostgreSQL schema set, regardless of which modules are active in the runtime. This active flag is source/build configuration; it is separate from Managed's persisted installation or enable state.
+
+To remove a module, use the interactive menu or:
+
+```powershell
+go run ./cmd/goep module delete invoices
+```
+
+The CLI requires typing the exact module name before deleting its source files and regenerating the registries. It refuses to delete a module referenced by another module's dependency list. Deleting the source does **not** drop that module's database tables or data, and removes its migration files from future builds. Review the migration history and data separately before deleting a module already used by a database. `--yes` skips the confirmation prompt for a deliberate scripted use.
+
 ## Files it reads
 
-The generator scans each direct subdirectory under `addons/`. Each backend module (a manifest without `type` or with `"type": "backend"`) requires a constructor and `RegisterBackendModule`. Each module with `"type": "web"` requires `RegisterWebModule(*modules.Registry) error`. Both types are linked in `NewCompiledRegistry`; the composer initializes backend modules first, then web modules with the available services.
+The generator scans each direct subdirectory under `addons/`. Each backend module (a manifest without `type` or with `"type": "backend"`) requires a constructor and `RegisterBackendModule`. Each module with `"type": "web"` requires `RegisterWebModule(*modules.Registry) error`. Active modules are linked in `NewCompiledRegistry`; the composer initializes backend modules first, then web modules with the available services.
 
 1. A `manifest.json` with a non-empty `name` field.
 2. A `config/` package with exactly one exported constructor shaped like `func Name(ModuleConfig) (*Module, error)`.
@@ -72,11 +96,11 @@ The generator does not inspect or generate code for `domain/`, `service/`, `hand
 
 ## Code it generates
 
-`factories_gen.go` imports each module's `config` package and creates `NewCompiledRegistry()`. That function creates an in-memory registry and calls `RegisterBackendModule` for backend modules and `RegisterWebModule` for web modules.
+`factories_gen.go` imports active modules' `config` packages and creates `NewCompiledRegistry()`. That function creates an in-memory registry and calls `RegisterBackendModule` for active backend modules and `RegisterWebModule` for active web modules.
 
-For i18n, each module keeps `en.json` and `es.json` in `addons/<module>/i18n/`. The generator maintains `messages.go` there to embed those files and builds `internal/modules/i18n/catalog_gen.go`, which imports the discovered i18n packages and registers their messages with the shared manager. `internal/shared/i18n` remains the generic engine; `internal/modules/i18n` only composes the available catalogs. Each module's name and description in the module list also live in its own catalogs under `module.<slug>.name` and `module.<slug>.summary`. Removing a module and regenerating also removes its import and registration.
+For i18n, each module keeps `en.json` and `es.json` in `addons/<module>/i18n/`. The generator maintains `messages.go` there to embed those files and builds `internal/modules/i18n/catalog_gen.go`, which imports active i18n packages and registers their messages with the shared manager. `internal/shared/i18n` remains the generic engine; `internal/modules/i18n` only composes the available catalogs. Each module's name and description in the module list also live in its own catalogs under `module.<slug>.name` and `module.<slug>.summary`. Removing or deactivating a module and regenerating removes its import and registration.
 
-For assets, it generates `addons/<module>/static_assets_gen.go` alongside the module code. Each file embeds only `static/dist/`. Then `internal/modules/assets/static_assets_gen.go` creates a map from the manifest name to the embedded addon filesystem. This separate package prevents the static service from depending on backend composition. In simplified form:
+For assets, it generates `addons/<module>/static_assets_gen.go` alongside the module code. Each file embeds only `static/dist/`. Then `internal/modules/assets/static_assets_gen.go` creates a map from active manifest names to the embedded addon filesystems. This separate package prevents the static service from depending on backend composition. In simplified form:
 
 ```go
 // addons/invoices/static_assets_gen.go
@@ -95,7 +119,7 @@ var StaticDirectories = map[string]fs.FS{
 }
 ```
 
-For PostgreSQL, the generator creates `migrations_gen.go` in
+For PostgreSQL, whether a module is active or inactive, the generator creates `migrations_gen.go` in
 `addons/<module>/database/postgresql/migrations/`, where it embeds the module's SQL files. `internal/modules/migrations/addons_gen.go` imports only backend modules that declare PostgreSQL and have `.up.sql` files; it includes their manifest dependencies so the runner applies them in order. If you add a migration after creating the module, run `go generate` again to update these files.
 
 The asset compiler creates `static/dist/module-assets.json` even when the module declares no scripts, styles, or public files. This marker lets Go compile the `embed`; the server does not publish it as an asset.
@@ -158,7 +182,7 @@ After regenerating, run the app as usual:
 make run
 ```
 
-The build includes `factories_gen.go`. At startup, the backend calls `NewCompiledRegistry()` to register implementations in memory and compares that registry with the manifests discovered under `addons/`. It then traverses modules in dependency order; lifecycle state determines whether each module receives the public mux or an isolated mux for its API routes.
+The build includes `factories_gen.go`. At startup, the backend calls `NewCompiledRegistry()` to register active implementations in memory and compares that registry with active manifests discovered under `addons/`. It then traverses modules in dependency order; in Managed flavor, persisted lifecycle state determines whether each active module receives the public mux or an isolated mux for its API routes.
 
 ## Relationship to MongoDB
 

@@ -9,8 +9,8 @@ import (
 
 func TestDiscoveryReturnsValidatedManifestsSortedByName(t *testing.T) {
 	root := t.TempDir()
-	writeManifest(t, root, "zeta", `{"name":"zeta","version":"1.0.0"}`)
-	writeManifest(t, root, "alpha", `{"name":"alpha","version":"1.0.0"}`)
+	writeManifest(t, root, "zeta", `{"name":"zeta","version":"1.0.0","active":true}`)
+	writeManifest(t, root, "alpha", `{"name":"alpha","version":"1.0.0","active":true}`)
 	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("not an addon directory"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -83,8 +83,8 @@ func TestDiscoveryRejectsInvalidManifest(t *testing.T) {
 
 func TestDiscoveryRejectsDuplicateModuleNames(t *testing.T) {
 	root := t.TempDir()
-	writeManifest(t, root, "one", `{"name":"shared","version":"1.0.0"}`)
-	writeManifest(t, root, "two", `{"name":"shared","version":"1.0.0"}`)
+	writeManifest(t, root, "one", `{"name":"shared","version":"1.0.0","active":true}`)
+	writeManifest(t, root, "two", `{"name":"shared","version":"1.0.0","active":true}`)
 
 	_, err := NewDiscovery(root).Discover()
 	if err == nil || !strings.Contains(err.Error(), `duplicate module name "shared"`) {

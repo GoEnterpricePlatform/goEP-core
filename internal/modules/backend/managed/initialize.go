@@ -30,7 +30,7 @@ func Initialize(appEnvs *appConfig.AppEnvs, appClients *appConfig.AppClients, ad
 	if addonsDir == "" {
 		addonsDir = "addons"
 	}
-	allManifests, err := modules.NewDiscovery(addonsDir).DiscoverAll()
+	allManifests, err := modules.NewDiscovery(addonsDir).DiscoverActiveAll()
 	if err != nil {
 		return nil, nil, nil, nil, nil, fmt.Errorf("discover modules: %w", err)
 	}

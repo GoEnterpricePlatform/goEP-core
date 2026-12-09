@@ -16,10 +16,18 @@ type Manifest struct {
 	Name              string      `json:"name"`
 	Version           string      `json:"version"`
 	Summary           string      `json:"summary"`
+	Active            *bool       `json:"active,omitempty"`
 	Icon              string      `json:"icon,omitempty"`
 	UI                *UIMetadata `json:"ui,omitempty"`
 	Depends           []string    `json:"depends"`
 	DatabaseProviders []string    `json:"database_providers,omitempty"`
+}
+
+// IsActive reports whether the module is included in the compiled runtime.
+// A nil value remains active for programmatically constructed legacy manifests;
+// JSON manifests must provide the active field.
+func (m Manifest) IsActive() bool {
+	return m.Active == nil || *m.Active
 }
 
 // UIMetadata describes the generated UI scaffold and the shell used to render it.
@@ -62,6 +70,9 @@ func ReadManifest(r io.Reader) (Manifest, error) {
 	}
 	if err := manifest.Validate(); err != nil {
 		return Manifest{}, err
+	}
+	if manifest.Active == nil {
+		return Manifest{}, fmt.Errorf("module manifest %q: active is required and must be true or false", manifest.Name)
 	}
 	return manifest, nil
 }

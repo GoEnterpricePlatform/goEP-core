@@ -2,6 +2,7 @@
   "name": "posts",
   "version": "1.0.0",
   "summary": "Post management",
+  "active": true,
   "icon": "static/public/icon.svg",
   "depends": ["identity"],
   "database_providers": ["mongo"]

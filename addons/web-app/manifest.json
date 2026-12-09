@@ -3,5 +3,6 @@
   "name": "web-app",
   "version": "1.0.0",
   "summary": "GoEP web application",
+  "active": true,
   "depends": []
 }

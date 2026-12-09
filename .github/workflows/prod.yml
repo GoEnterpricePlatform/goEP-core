@@ -1,0 +1,163 @@
+name: Prod pipeline
+# Show the source feature branch for PRs, and the branch name for pushes.
+run-name: Prod · ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+
+# prod.yml owns PR checks and the post-merge push pipeline for prod.
+on:
+  pull_request:
+    branches: [prod]
+    # Skip prod checks for documentation and repository metadata only.
+    paths-ignore:
+      - README*
+      - docs/**
+      - community-addons/**
+      - CONTRIBUTING*
+      - CHANGELOG*
+      - LICENSE*
+      - docker-compose*.yml
+      - docker-compose*.yaml
+      - compose*.yml
+      - compose*.yaml
+      - .gitignore
+      - AGENTS.md
+      - .agents/**
+      - Makefile
+      - Taskfile.yml
+      - .task/**
+  push:
+    branches: [prod]
+    # Skip prod jobs when a push changes only docs or local-only files.
+    paths-ignore:
+      - README*
+      - docs/**
+      - community-addons/**
+      - CONTRIBUTING*
+      - CHANGELOG*
+      - LICENSE*
+      - docker-compose*.yml
+      - docker-compose*.yaml
+      - compose*.yml
+      - compose*.yaml
+      - .gitignore
+      - AGENTS.md
+      - .agents/**
+      - Makefile
+      - Taskfile.yml
+      - .task/**
+
+# Limit the workflow token to source checkout; database access comes from environment secrets.
+permissions:
+  contents: read
+
+# Serialize runs targeting the same ref so they cannot rehearse/apply prod changes concurrently.
+concurrency:
+  # For push this is refs/heads/prod; each PR has its own merge ref.
+  group: prod-${{ github.ref }}
+  # Keep an active run and queue up to 100 pending runs for this ref.
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  # Reuse the common Go tests, production build, and empty-database migration check.
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  # Validate the Dockerfile before rehearsals and any real database change.
+  build-image:
+    needs: checks
+    uses: ./.github/workflows/container-build.yml
+    with:
+      image_environment: prod
+
+  # Restore prod's current state to a temporary database and test Lite migrations there.
+  rehearse-prod:
+    name: Back up prod and rehearse Lite migrations
+    # Runs on PRs and pushes so the migration can be rehearsed before real prod is changed.
+    needs: [checks, build-image]
+    runs-on: ubuntu-latest
+    # Required reviewers pause this job before its steps and before exposing prod secrets.
+    environment: prod
+    services:
+      # Restore a temporary production copy into an isolated PostgreSQL instance.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: rehearsal
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rehearsal"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Source to dump: the actual hosted prod database, used only by pg_dump here.
+      SOURCE_PG_DB_URI: ${{ secrets.PG_DB_URI }}
+      # Restore destination: the temporary PostgreSQL service on this runner.
+      REHEARSAL_PG_DB_URI: postgres://postgres:postgres@localhost:5432/rehearsal?sslmode=disable
+      # The migration program reads PG_DB_URI; point it to the same temporary copy, never prod.
+      PG_DB_URI: postgres://postgres:postgres@localhost:5432/rehearsal?sslmode=disable
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      # Stop when the production database secret is missing.
+      - name: Check prod database URL
+        shell: bash
+        run: |
+          if [[ -z "$SOURCE_PG_DB_URI" ]]; then
+            echo "Add PG_DB_URI to the GitHub prod environment."
+            exit 1
+          fi
+      # Copy current prod data into the runner's temporary PostgreSQL for an isolated rehearsal.
+      - name: Back up prod and restore rehearsal copy
+        shell: bash
+        run: |
+          # Fail on command errors, unset variables, or a failed command in a pipeline.
+          set -euo pipefail
+          # Use PostgreSQL client tools in a short-lived container; host networking reaches the runner's DB service.
+          # Mount the runner temp directory so the dump can be restored by the same client container.
+          docker run --rm --network host \
+            -e SOURCE_PG_DB_URI="$SOURCE_PG_DB_URI" \
+            -e REHEARSAL_PG_DB_URI="$REHEARSAL_PG_DB_URI" \
+            -v "$RUNNER_TEMP:/backup" \
+            postgres:17-alpine sh -ec '
+              # Read the current prod database into a compressed custom-format dump.
+              pg_dump --format=custom "$SOURCE_PG_DB_URI" --file=/backup/prod.dump
+              # Restore that snapshot into the temporary database; stop if any restore step fails.
+              pg_restore --exit-on-error --no-owner --no-acl --no-tablespaces --dbname="$REHEARSAL_PG_DB_URI" /backup/prod.dump
+            '
+      # This command reads the job-level PG_DB_URI above, so it migrates only the temporary rehearsal database.
+      - name: Rehearse Lite migrations on prod copy
+        run: go run ./cmd/migration/main.go up lite
+      # always() runs this cleanup even if an earlier step failed; rm -f tolerates a missing file.
+      - name: Delete temporary prod dump
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/prod.dump"
+  # Apply Lite to the hosted prod database only after a push and successful rehearsal.
+  migrate-prod:
+    name: Apply Lite migrations to prod
+    if: github.event_name == 'push'
+    needs: [rehearse-prod, build-image]
+    runs-on: ubuntu-latest
+    # Required reviewers get a second approval point after rehearsal and before the real database changes.
+    environment: prod
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Apply Lite migrations to prod
+        env:
+          PG_DB_URI: ${{ secrets.PG_DB_URI }}
+        run: go run ./cmd/migration/main.go up lite
