@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "summary": "User identity, authentication, and authorization",
   "active": true,
+  "install": true,
   "icon": "static/public/icon.svg",
   "depends": [],
   "database_providers": ["mongo","postgresql"]

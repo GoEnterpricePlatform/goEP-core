@@ -16,7 +16,8 @@ type Manifest struct {
 	Name              string      `json:"name"`
 	Version           string      `json:"version"`
 	Summary           string      `json:"summary"`
-	Active            *bool       `json:"active,omitempty"`
+	Active            *bool       `json:"active"`
+	Install           *bool       `json:"install"`
 	Icon              string      `json:"icon,omitempty"`
 	UI                *UIMetadata `json:"ui,omitempty"`
 	Depends           []string    `json:"depends"`
@@ -28,6 +29,12 @@ type Manifest struct {
 // JSON manifests must provide the active field.
 func (m Manifest) IsActive() bool {
 	return m.Active == nil || *m.Active
+}
+
+// IsInstalled reports whether this module's PostgreSQL migrations are included
+// in the Lite migration registry.
+func (m Manifest) IsInstalled() bool {
+	return m.Install != nil && *m.Install
 }
 
 // UIMetadata describes the generated UI scaffold and the shell used to render it.
@@ -73,6 +80,9 @@ func ReadManifest(r io.Reader) (Manifest, error) {
 	}
 	if manifest.Active == nil {
 		return Manifest{}, fmt.Errorf("module manifest %q: active is required and must be true or false", manifest.Name)
+	}
+	if manifest.Install == nil {
+		return Manifest{}, fmt.Errorf("module manifest %q: install is required and must be true or false", manifest.Name)
 	}
 	return manifest, nil
 }

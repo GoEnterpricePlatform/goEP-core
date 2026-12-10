@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "summary": "Payment provider management",
   "active": true,
+  "install": false,
   "icon": "static/public/icon.svg",
   "depends": ["identity"],
   "database_providers": ["mongo"]

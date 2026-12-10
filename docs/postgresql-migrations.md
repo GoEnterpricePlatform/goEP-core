@@ -45,11 +45,14 @@ addons/<name>/database/postgresql/migrations/
 
 The Managed flavor keeps its lifecycle migration in `internal/modules/backend/managed/migrations/` and its reference schema in `internal/modules/backend/managed/postgresql/schema.sql`. The Lite set does not include those files in `schema.sql` or `dev_reset.sql`. Use increasing numbers per module. Each `up` describes a forward change and each `down` rolls it back. A migration that has already been deployed is immutable: add another migration to change the schema.
 
+For example, if `000001_initial.up.sql` was applied while it only contained comments, adding `CREATE TABLE` to that same file later will not create the table: Lite has already recorded version 1 for that addon. Add the table in `000002_*.up.sql`, regenerate the embedded migrations, and run `make migrate-up` again. Do not reset the addon's migration history to replay an edited version.
+
 For an addon:
 
 1. Declare `"postgresql"` in `database_providers` in `manifest.json`.
-2. Create a numbered `.up.sql` and `.down.sql` pair in the module directory.
-3. Regenerate the embedded code and registry from the repository root:
+2. Set `"install": true` in `manifest.json` to include the module's PostgreSQL migrations in Lite. Keep `"active"` as the separate runtime choice; a module with PostgreSQL migrations can be inactive and installed.
+3. Create a numbered `.up.sql` and `.down.sql` pair in the module directory.
+4. Regenerate the embedded code and registry from the repository root:
 
    ```powershell
    go generate ./internal/modules/backend
@@ -57,14 +60,14 @@ For an addon:
 
    `create-module` runs this step when creating the scaffold. If you add migrations later, run it again.
 
-4. Review `addons/<name>/database/postgresql/migrations/migrations_gen.go` and `internal/modules/migrations/addons_gen.go`; these files are generated and must not be edited manually.
-5. Apply the migrations to the target database:
+5. Review `addons/<name>/database/postgresql/migrations/migrations_gen.go` and `internal/modules/migrations/migrations_gen.go`; these files are generated and must not be edited manually.
+6. Apply the migrations to the target database:
 
    ```powershell
    make migrate-up
    ```
 
-The generated registry includes backend addons that declare PostgreSQL and have `.up.sql` migrations. The runner orders them by `depends`. Web addons and addons without PostgreSQL are excluded.
+The generated registry includes backend addons that declare PostgreSQL, set `install: true`, and have `.up.sql` migrations. The runner orders them by `depends`. Web addons and addons without PostgreSQL are excluded. Installing a migration-bearing addon requires its migration-bearing dependencies to be installed first.
 
 ## Module creation through the CLI
 
@@ -75,7 +78,9 @@ go run ./cmd/goep create-module reports
        └─ regenerates factories, assets, and the migration registry
 ```
 
-The scaffold does not contain a PostgreSQL schema or migrations, so the migration registry will not include the module until you add an `.up.sql` file and regenerate. The `schema` command is separate and is not run by `create-module`.
+When PostgreSQL is selected, the scaffold contains an example initial up/down migration and sets `install: true`; otherwise it sets `install: false`. The `schema` command is separate and is not run by `create-module`.
+
+The `install` field controls inclusion in the generated Lite migration registry. It does not store per-database migration state and setting it to `false` does not roll back or drop tables. See [the registry guide](generate-module-registry.md#which-generated-files-change) for the generated-file map and developer verification checklist.
 
 ## Apply and roll back in databases
 

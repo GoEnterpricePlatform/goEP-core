@@ -67,7 +67,7 @@ After adding the SQL files, run:
 go generate ./internal/modules/backend
 ```
 
-This generates the module embed in its `migrations/` directory and adds it to `internal/modules/migrations/addons_gen.go`. The creation CLI cannot do this in advance because the migrations do not exist yet.
+This generates the module embed in its `migrations/` directory and adds it to `internal/modules/migrations/migrations_gen.go`. The creation CLI cannot do this in advance because the migrations do not exist yet.
 
 ## 5. Apply the migration
 

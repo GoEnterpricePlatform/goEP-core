@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "summary": "Chat · Channels · Direct Messages · Conversations",
   "active": true,
+  "install": true,
   "icon": "static/public/icon.svg",
-  "ui": {"style": "dashboard", "layout": "replace"},
+  "ui": {
+    "style": "dashboard",
+    "layout": "replace"
+  },
   "depends": ["identity"],
   "database_providers": ["postgresql"]
 }

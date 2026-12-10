@@ -11,7 +11,7 @@ internal/modules/backend/factories_gen.go
 internal/modules/assets/static_assets_gen.go
 addons/<module>/static_assets_gen.go
 addons/<module>/database/postgresql/migrations/migrations_gen.go
-internal/modules/migrations/addons_gen.go
+internal/modules/migrations/migrations_gen.go
 internal/modules/i18n/catalog_gen.go
 ```
 
@@ -51,9 +51,13 @@ go run ./cmd/goep generate-module-registry
 
 For normal development, use the CLI to create modules and `go generate` after manual changes. Do not edit `factories_gen.go` directly.
 
-## Module activity in the compiled app
+## Runtime activity and Lite migration selection
 
-The required `active` field in `manifest.json` controls whether a module is linked into the running app. Every manifest must set it explicitly to `true` or `false`; the manifest reader and registry generator reject a missing or `null` value. The create command asks whether the new module should be active; a non-interactive command can use `--active active` or `--active inactive`.
+Every manifest must set both `active` and `install` explicitly to `true` or `false`; the manifest reader and registry generator reject a missing or `null` value.
+
+`active` controls runtime composition: backend/web registration, static assets, and translations. `install` controls whether the module's PostgreSQL migrations are included in the Lite migration registry. It is a source/build setting; it does not record what a particular database has already applied, and changing it never drops tables or data.
+
+For a module with PostgreSQL migrations, `active: true` requires `install: true`. An inactive module can remain installed so its schema is still included in Lite migrations. Modules without PostgreSQL migrations can be active while `install` is false. The create command chooses `install: true` when PostgreSQL is selected and `false` otherwise.
 
 Use the CLI to change the state and regenerate the registries together:
 
@@ -62,9 +66,53 @@ go run ./cmd/goep module activate invoices
 go run ./cmd/goep module deactivate invoices
 ```
 
-The interactive menu also lists each module's current state and lets you toggle it. A module cannot be deactivated while an active module depends on it, and activation is blocked until its dependencies are active. These checks keep the generated runtime dependency graph usable.
+The interactive menu lists both states and offers separate toggles. A module cannot be deactivated while an active module depends on it, and activation is blocked until its dependencies are active. For modules with PostgreSQL migrations, activation is also blocked until `install` is true.
 
-An inactive module is omitted from the compiled backend/web initializer registry, static asset registry, and translation catalog. **Its PostgreSQL migrations remain in the Lite migration registry.** Lite continues to apply the complete PostgreSQL schema set, regardless of which modules are active in the runtime. This active flag is source/build configuration; it is separate from Managed's persisted installation or enable state.
+After activating a module, rebuild and restart the application so it loads the regenerated registry. Then sign out and sign in again as an administrator: the current access token still contains the previous session permissions, so the module may not appear in the module list until a fresh session is created.
+
+To include or exclude PostgreSQL migrations in Lite, use:
+
+```powershell
+go run ./cmd/goep module install invoices
+go run ./cmd/goep module uninstall invoices
+```
+
+Installing a module's migrations requires migration-bearing dependencies to be installed first. Excluding a migration-bearing module is blocked while it is active or while an installed dependent needs it. The generator checks these dependency rules too, so editing JSON by hand cannot create an invalid registry.
+
+## Which generated files change
+
+| Manifest change | Generated output affected | Output that stays independent |
+| --- | --- | --- |
+| `active` | `internal/modules/backend/factories_gen.go`, `internal/modules/assets/static_assets_gen.go`, `internal/modules/i18n/catalog_gen.go` | PostgreSQL migration registries and each addon's embed source |
+| `install` | `internal/modules/migrations/migrations_gen.go` | Factories, central asset/i18n registries, and each addon's `migrations_gen.go` embed source |
+
+The per-addon files `addons/<module>/static_assets_gen.go` and `addons/<module>/database/postgresql/migrations/migrations_gen.go` are generated from source assets and SQL files. They do not change just because `active` or `install` changes. The central migration registry includes only modules with `install: true` and PostgreSQL `.up.sql` files. Lite applies that selected set in dependency order.
+
+`install: false` only excludes migrations from future Lite runs of the built application. It does not reverse migrations already applied to a database. Review database history and data separately; do not treat `module uninstall` as a rollback or data deletion command.
+
+## Developer verification checklist
+
+After changing either state, regenerate and inspect the generated files. Then verify these cases manually:
+
+**`active`**
+
+1. Set a module to inactive and regenerate. Confirm it is removed from `factories_gen.go`; if it has assets or translations, confirm it is removed from the central asset or i18n registry.
+2. With a dependency inactive, try to activate its dependent. Confirm the CLI rejects the change and names the dependency.
+3. Activate the dependency first, then the dependent. Confirm both are present in the runtime registry.
+4. With an active dependent, try to deactivate its dependency. Confirm the CLI rejects the change.
+5. For a module with PostgreSQL migrations and `install: false`, try to activate it. Confirm the CLI rejects it until its migrations are included.
+
+**`install`**
+
+1. Set a PostgreSQL module to `install: false` and regenerate. Confirm only that module's migration import/entry disappears from `internal/modules/migrations/migrations_gen.go`; its per-addon `migrations_gen.go` remains.
+2. With a migration-bearing dependency excluded, try to install its dependent. Confirm the CLI rejects the change.
+3. Install the dependency first, then the dependent. Confirm both entries appear in the central registry and the dependency remains ordered before the dependent when Lite runs.
+4. With an installed dependent, try to uninstall its migration-bearing dependency. Confirm the CLI rejects the change.
+5. Try to uninstall a migration-bearing module while it is active. Confirm it is rejected; deactivate it first, then retry.
+6. On a disposable database, run Lite `up` with a selected module included and confirm its migrations apply. Exclude it and run against a fresh disposable database to confirm they are omitted. Do not use a production database for this check.
+7. Confirm excluding an already-applied module does not drop its tables or data; the `install` flag is not a database rollback.
+
+Finally, build the application so the generated registries and imports are compiled together.
 
 To remove a module, use the interactive menu or:
 
@@ -76,7 +124,7 @@ The CLI requires typing the exact module name before deleting its source files a
 
 ## Files it reads
 
-The generator scans each direct subdirectory under `addons/`. Each backend module (a manifest without `type` or with `"type": "backend"`) requires a constructor and `RegisterBackendModule`. Each module with `"type": "web"` requires `RegisterWebModule(*modules.Registry) error`. Active modules are linked in `NewCompiledRegistry`; the composer initializes backend modules first, then web modules with the available services.
+The generator scans each direct subdirectory under `addons/`. Each manifest must provide `active` and `install`. Each backend module (a manifest without `type` or with `"type": "backend"`) requires a constructor and `RegisterBackendModule`. Each module with `"type": "web"` requires `RegisterWebModule(*modules.Registry) error`. Active modules are linked in `NewCompiledRegistry`; the composer initializes backend modules first, then web modules with the available services.
 
 1. A `manifest.json` with a non-empty `name` field.
 2. A `config/` package with exactly one exported constructor shaped like `func Name(ModuleConfig) (*Module, error)`.
@@ -119,8 +167,7 @@ var StaticDirectories = map[string]fs.FS{
 }
 ```
 
-For PostgreSQL, whether a module is active or inactive, the generator creates `migrations_gen.go` in
-`addons/<module>/database/postgresql/migrations/`, where it embeds the module's SQL files. `internal/modules/migrations/addons_gen.go` imports only backend modules that declare PostgreSQL and have `.up.sql` files; it includes their manifest dependencies so the runner applies them in order. If you add a migration after creating the module, run `go generate` again to update these files.
+For PostgreSQL, the generator creates `migrations_gen.go` in `addons/<module>/database/postgresql/migrations/`, where it embeds the module's SQL files, regardless of `install`. `internal/modules/migrations/migrations_gen.go` imports only backend modules with `install: true` that declare PostgreSQL and have `.up.sql` files; it includes their manifest dependencies so the runner applies the selected set in order. If you add a migration after creating the module, run `go generate` again to update these files.
 
 The asset compiler creates `static/dist/module-assets.json` even when the module declares no scripts, styles, or public files. This marker lets Go compile the `embed`; the server does not publish it as an asset.
 

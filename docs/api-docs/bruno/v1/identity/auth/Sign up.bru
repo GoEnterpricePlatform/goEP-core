@@ -12,10 +12,14 @@ post {
 
 body:json {
   {
-    "email":"user@yopmail.com",
-    "password":"123456()Pass",
-    "confirm_password":"123456()Pass"
+    "email": "user@yopmail.com",
+    "password": "123456()Pass",
+    "confirm_password": "123456()Pass"
   }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:8001
 }
 
 settings {

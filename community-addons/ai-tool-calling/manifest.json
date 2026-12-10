@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "summary": "AI tool calling with backend service integrations",
   "active": true,
+  "install": false,
   "icon": "static/public/icon.svg",
   "depends": ["posts"],
   "database_providers": ["mongo"]
