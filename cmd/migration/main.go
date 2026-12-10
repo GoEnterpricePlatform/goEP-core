@@ -14,13 +14,8 @@ func main() {
 		log.Fatalf("Failed to load .env file in migration main: %v", err)
 	}
 
-	pgDbUri := os.Getenv("PG_DB_URI")
-	if pgDbUri == "" {
-		log.Fatalf("Environment variable %s is required but not set", "PG_DB_URI")
-	}
-
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		log.Fatal("usage: go run ./cmd/migration <up | down> [lite | managed]")
+		log.Fatal("usage: go run ./cmd/migration <up | down> [lite | managed] (down is disabled)")
 	}
 	flavor := "lite"
 	if len(os.Args) == 3 {
@@ -28,6 +23,15 @@ func main() {
 	}
 	if flavor != "lite" && flavor != "managed" {
 		log.Fatalf("unknown migration flavor %q: supported flavors are lite and managed", flavor)
+	}
+	// Reject down before reading PG_DB_URI so the safety message is always clear.
+	if os.Args[1] == "down" {
+		log.Fatal(migrations.ErrDownDisabled)
+	}
+
+	pgDbUri := os.Getenv("PG_DB_URI")
+	if pgDbUri == "" {
+		log.Fatalf("Environment variable %s is required but not set", "PG_DB_URI")
 	}
 
 	switch os.Args[1] {
@@ -42,15 +46,8 @@ func main() {
 			log.Fatal(err)
 		}
 	case "down":
-		var err error
-		if flavor == "managed" {
-			err = migrations.DownManaged(pgDbUri)
-		} else {
-			err = migrations.Down(pgDbUri)
-		}
-		if err != nil {
-			log.Fatal(err)
-		}
+		// Keep this branch guarded too if command validation is changed later.
+		log.Fatal(migrations.ErrDownDisabled)
 
 	default:
 		log.Fatalf("unknown command: %s", os.Args[1])

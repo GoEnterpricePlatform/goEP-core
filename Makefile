@@ -36,7 +36,9 @@ migrate-up:
 	@go run ./cmd/migration/main.go up lite
 
 migrate-down:
-	@go run ./cmd/migration/main.go down lite
+	@echo "migrate-down is blocked in the Makefile to prevent reverting every Lite addon."
+	@echo "For recovery guidance, see docs/postgresql-migrations.md."
+	@exit 1
 
 schema:
 	@go run ./cmd/goep schema

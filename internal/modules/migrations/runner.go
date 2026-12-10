@@ -16,6 +16,11 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
+// ErrDownDisabled prevents callers from reverting addon schemas through the
+// shared database migration runner. Use a reviewed forward migration or the
+// documented backup recovery procedure instead.
+var ErrDownDisabled = errors.New("down migrations are disabled; Lite down would revert every registered addon. See docs/postgresql-migrations.md")
+
 type moduleMigrations struct {
 	name    string
 	fs      fs.FS
@@ -67,16 +72,22 @@ func UpManaged(databaseURL string) error {
 	return nil
 }
 
-// Down rolls back one migration per addon in reverse dependency order.
+// Down is deliberately blocked at entry because the shared Lite database
+// runner cannot safely target one addon; its previous behavior reverted one
+// migration for every addon. It returns before connecting to PostgreSQL.
 func Down(databaseURL string) error {
-	return down(databaseURL, false)
+	return ErrDownDisabled
 }
 
-// DownManaged also rolls back one core migration used by managed lifecycle.
+// DownManaged is blocked by the repository migration safety policy and returns
+// before connecting to PostgreSQL.
 func DownManaged(databaseURL string) error {
-	return down(databaseURL, true)
+	return ErrDownDisabled
 }
 
+// down retains the legacy all-addon implementation. The exported entry points
+// intentionally do not call it; do not reconnect it without a safe target-aware
+// rollback design.
 func down(databaseURL string, managed bool) error {
 	addons, err := orderedAddonMigrations()
 	if err != nil {
