@@ -40,8 +40,5 @@ migrate-down:
 	@echo "For recovery guidance, see docs/postgresql-migrations.md."
 	@exit 1
 
-schema:
-	@go run ./cmd/goep schema
-
 cli:
 	@go run ./cmd/goep/main.go

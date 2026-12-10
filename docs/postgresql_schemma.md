@@ -1,21 +1,11 @@
 # PostgreSQL schema
 
-The Lite schema is owned by its addons:
-
-- `addons/<module>/database/postgresql/schema.sql` contains that addon's tables.
+The Lite schema is owned by its addons and changed through versioned migrations.
 
 The module lifecycle table belongs to the Managed flavor. Its canonical DDL is
-the versioned migration under `internal/modules/backend/managed/migrations/`;
-`make schema` assembles the `.up.sql` migrations into the reference artifact
-`managed_schema.sql`.
-
-Run `make schema` (or `go run ./cmd/goep schema`) from the repository root to
-regenerate the Lite `schema.sql` bundle here. The bundle is a reference and
-development reset artifact; the application no longer applies it at startup.
-
-`dev_reset.sql` is generated as an optional destructive reset for a disposable
-development database; it is not run by the application. Production and local
-database changes use versioned migrations in each owner's migration directory
+the versioned migration under `internal/modules/backend/managed/migrations/`.
+Managed migrations are not part of the Lite migration set. Database changes use
+versioned migrations in each owner's migration directory
 (`addons/<module>/database/postgresql/migrations/` for addons and
 `internal/modules/backend/managed/migrations/` for lifecycle). Add a new numbered `.up.sql` and
 matching `.down.sql` for every schema change; do not edit migrations that have
