@@ -30,6 +30,12 @@ Each job that references an environment waits for that environment's protection 
 
 The backup script runs PostgreSQL client tools in a temporary Docker container. It dumps the source, restores that dump to the temporary service, and stops on errors. The rehearsal runs Lite against the temporary `PG_DB_URI`. Cleanup uses `if: always()` so the runner's dump file is removed even when an earlier step fails; the temporary PostgreSQL service is discarded when its job ends.
 
+### Data sensitivity and masking
+
+The rehearsal currently copies the source database contents as-is. **No masking, anonymization, or synthetic-data replacement is performed.** In staging, the source is the staging database; if staging was restored from prod, the dump therefore contains prod data. In prod, the source is prod itself. The dump is temporarily present on the GitHub-hosted runner and restored into its temporary PostgreSQL service. The workflow deletes the dump at the end of the job and does not upload it as an artifact, but this cleanup does not mean the data was masked before the runner processed it.
+
+Designing and implementing a masking or anonymization step is still pending. Until that is addressed, treat rehearsal access and approval as access to real database contents. Revisit this before broadening access to contributors or changing where rehearsals run.
+
 ## Permissions and concurrency
 
 `permissions: contents: read` limits the automatic `GITHUB_TOKEN` to reading repository contents for checkout. The workflows do not need token permissions to write code or publish packages.
