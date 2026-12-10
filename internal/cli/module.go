@@ -415,6 +415,7 @@ func goIdentifier(name string) string {
 }
 
 func manifestTemplate(name, summary, provider string, active bool, uiType, uiLayout string) string {
+	install := provider == "postgresql" || provider == "both"
 	providers := ""
 	switch provider {
 	case "postgresql":
@@ -432,10 +433,11 @@ func manifestTemplate(name, summary, provider string, active bool, uiType, uiLay
   "version": "1.0.0",
   "summary": %q,
   "active": %t,
+  "install": %t,
   "ui": {"style": %q, "layout": %q},
   "depends": ["identity"]%s
 }
-`, name, summary, active, uiType, uiLayout, providers)
+`, name, summary, active, install, uiType, uiLayout, providers)
 }
 
 func moduleConfigTemplateWithUI(name string) string {

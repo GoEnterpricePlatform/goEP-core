@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "summary": "calendar module",
   "active": true,
+  "install": true,
   "icon": "static/public/icon.svg",
   "ui": {"style": "dashboard", "layout": "replace"},
   "depends": ["identity"],
