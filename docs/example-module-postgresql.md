@@ -78,5 +78,3 @@ make migrate-up
 ```
 
 The runner applies core migrations first, followed by `inventory` migrations according to their dependencies. PostgreSQL records progress in `schema_migrations_inventory`.
-
-`go run ./cmd/goep schema` is not needed for this workflow: it only regenerates the reference `schema.sql` bundle and the development reset script; it does not run SQL against the database.

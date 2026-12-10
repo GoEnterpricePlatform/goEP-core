@@ -41,11 +41,6 @@ func run(args []string) error {
 		}
 		usage()
 		return fmt.Errorf("usage: go run ./cmd/goep module <create-name|activate|deactivate|install|uninstall|delete>")
-	case "schema", "assemble-schema":
-		if len(args) != 1 {
-			return errors.New("schema does not accept arguments")
-		}
-		return cli.AssembleSchema()
 	case "generate-module-registry":
 		return cli.GenerateModuleRegistry(args[1:])
 	case "help", "-h", "--help":
@@ -62,11 +57,10 @@ func interactive() error {
 	fmt.Println("goEP Core")
 	fmt.Println("What would you like to do?")
 	fmt.Println("  1) Create a module")
-	fmt.Println("  2) Assemble the PostgreSQL schema")
-	fmt.Println("  3) Regenerate the module registries")
-	fmt.Println("  4) Toggle a module active or inactive")
-	fmt.Println("  5) Toggle a module's PostgreSQL migrations in Lite (install behavior in lite)")
-	fmt.Println("  6) Delete a module")
+	fmt.Println("  2) Regenerate the module registries")
+	fmt.Println("  3) Toggle a module active or inactive")
+	fmt.Println("  4) Toggle a module's PostgreSQL migrations in Lite (install behavior in lite)")
+	fmt.Println("  5) Delete a module")
 	fmt.Println("  q) Quit")
 	fmt.Print("Select an option: ")
 
@@ -95,14 +89,12 @@ func interactive() error {
 		}
 		return cli.CreateModule(append(args, name))
 	case "2":
-		return cli.AssembleSchema()
-	case "3":
 		return cli.GenerateModuleRegistry(nil)
-	case "4":
+	case "3":
 		return cli.ManageModule(nil)
-	case "5":
+	case "4":
 		return cli.ManageModuleInstall(nil)
-	case "6":
+	case "5":
 		return cli.DeleteModule(nil)
 	case "q", "Q":
 		return nil
@@ -129,7 +121,6 @@ func usage() {
   go run ./cmd/goep module uninstall <name> Exclude PostgreSQL migrations from Lite
   go run ./cmd/goep module delete <name>    Delete a module (asks for confirmation)
   go run ./cmd/goep module delete --yes <name> Delete a module without prompting
-  go run ./cmd/goep schema                  Assemble schema.sql
   go run ./cmd/goep generate-module-registry [options]
 
 With no arguments, the CLI asks which action to perform.`)

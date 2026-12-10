@@ -6,7 +6,7 @@ For test commands, generated mocks, and coverage guidance, see [Testing](testing
 
 For a step-by-step guide to adding a module, see [Add a Backend Module](add-module.md).
 
-To distinguish source schemas from schema assembly and PostgreSQL migrations, see [PostgreSQL Schemas and Migrations](postgresql-migrations.md).
+For PostgreSQL migrations and schema ownership, see [PostgreSQL Schemas and Migrations](postgresql-migrations.md).
 
 For a complete workflow with example SQL, see [Example: PostgreSQL Module](example-module-postgresql.md).
 
@@ -24,7 +24,7 @@ From the repository root, run the CLI without arguments to open the interactive 
 go run ./cmd/goep
 ```
 
-The menu can create a module or assemble the PostgreSQL schema. You can also invoke actions directly from the command line.
+The menu can create a module or manage module registries and migration installation. You can also invoke actions directly from the command line.
 
 ### Create a module scaffold
 
