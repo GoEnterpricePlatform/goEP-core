@@ -30,11 +30,8 @@ RUN apk add --no-cache ca-certificates
 # Copy the compiled Go binary from the builder stage
 COPY --from=builder /app/goep-core /app/goep-core
 
-# Copy runtime resources from pkg (.html, .md, etc.)
-COPY --from=builder /app/pkg /app/pkg
-
-# Copy the already-generated static files
-COPY --from=builder /app/addons/web-app/resources/static /app/addons/web-app/resources/static
+# Copy addon files used at runtime, including templates, prompts, manifests, and static resources.
+COPY --from=builder /app/addons /app/addons
 
 # Start the application
 CMD ["./goep-core"]
