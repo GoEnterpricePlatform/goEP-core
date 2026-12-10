@@ -30,9 +30,9 @@ runner then applies the generated registry in `depends` order.
 
 Run `make migrate-up` on a new database and before deploying a new application
 version. It applies only the Lite addon migrations, matching the API's
-`FlavorLite`. `make migrate-down` rolls back the Lite migrations. Managed
-migrations are not to be used until further notice. Review down SQL before
-running it because it may remove data.
+`FlavorLite`. `make migrate-down` is blocked; use forward migrations or the documented backup recovery procedure. Managed
+migrations are not to be used until further notice. The migration CLI and Go
+runner also reject `down`; see the [migration recovery guide](postgresql-migrations.md#apply-migrations-and-recover-from-a-problem).
 
 ## Schema design reminders
 

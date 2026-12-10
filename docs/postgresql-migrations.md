@@ -82,11 +82,29 @@ When PostgreSQL is selected, the scaffold contains an example initial up/down mi
 
 The `install` field controls inclusion in the generated Lite migration registry. It does not store per-database migration state and setting it to `false` does not roll back or drop tables. See [the registry guide](generate-module-registry.md#which-generated-files-change) for the generated-file map and developer verification checklist.
 
-## Apply and roll back in databases
+## Apply migrations and recover from a problem
 
-`make migrate-up` applies only addon migrations in dependency order (Lite). `make migrate-down` rolls back one addon migration per owner (Lite). Each addon maintains its own version table: `tb_<module>_schema_migrations`. Managed migrations are intentionally not exposed by the Makefile and must not be run until this policy changes.
+`make migrate-up` applies only addon migrations in dependency order (Lite). Each addon maintains its own version table: `tb_<module>_schema_migrations`. Managed migrations are intentionally not exposed by the Makefile and must not be run until this policy changes.
 
-Review the `down` SQL before using it because it may remove tables or data. In production, back up the database and run `migrate-up` before starting the new version.
+`make migrate-down`, the migration CLI's `down` command, and the exported Go `Down` methods are intentionally blocked. Lite addons share one PostgreSQL database, and the old `down lite` behavior walked every registered addon in reverse dependency order and rolled back one applied migration for each owner. It did not target only the addon changed in the latest release. For example, a rollback intended for Billing could also undo the latest migration from Catalog and Identity. This may remove data or schema objects those modules still need, while the running API code remains unchanged.
+
+Trying `go run ./cmd/migration/main.go down lite` now exits with a safety error before connecting to PostgreSQL. Calling `migrations.Down` or `migrations.DownManaged` from Go also returns that error without changing the database. The Makefile target prints the same warning and fails. Prefer a new forward migration that corrects the problem.
+
+If recovery requires restoring a backup over the same database, use this order:
+
+1. Pause the application and every background process that can write to the database.
+2. Wait for in-flight writes to finish.
+3. While writers remain paused, take the recovery backup you intend to use.
+4. Keep writers paused while restoring and validating the database.
+5. Resume the application and background processes after validation succeeds.
+
+Writes made after the backup snapshot are absent from a restore of that snapshot. Pausing only immediately before restoring an older backup does not preserve writes made since that older snapshot. If you resume the app after taking the backup and later restore it, those intervening writes will be lost.
+
+For staging rehearsals, restoring a production backup into the separate staging database does not roll back production writes. Pause the staging application and its background jobs while replacing the staging database and validating the restored copy. Production can continue serving traffic as the source database, subject to the backup procedure in use.
+
+A future targeted rollback could select one addon or a specific migration version—for example, undo only Billing's latest migration instead of stepping every addon back. The current CLI does not support that selection. Even a targeted `down` can delete data, so it should remain a reviewed, manual recovery tool rather than the normal production deployment strategy.
+
+Before production changes, keep a recoverable backup and rehearse the Lite migrations against a restored copy. A backup is a recovery point, not an automatic undo: if recovery requires restoring it over the live database, plan for writes since the snapshot and pause writers as described above.
 
 ## CI and development migrations
 
