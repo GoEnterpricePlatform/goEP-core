@@ -14,14 +14,14 @@ import (
 // validates credentials, creates the session cookie (refresh token),
 // and redirects the user to the goep-admin .
 
-// To show the loadign, one idea is that you send the loading signal, without then putting the return a if the function does not finish.
 func (h *Handler) SignIn(w http.ResponseWriter, r *http.Request) {
 	// Parse the form
 	err := r.ParseMultipartForm(10 << 20) // 10MB maximum
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(sharedD.NewAppError(sharedD.ErrCodeInvalidParams, "invalid form")),
+			"error":      sharedC.UiErrorResp(sharedD.NewAppError(sharedD.ErrCodeInvalidParams, "invalid form")),
+			"is_loading": false,
 		})
 		return
 	}
@@ -43,7 +43,8 @@ func (h *Handler) SignIn(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(err),
+			"error":      sharedC.UiErrorResp(err),
+			"is_loading": false,
 		})
 		return
 	}
@@ -52,7 +53,8 @@ func (h *Handler) SignIn(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(err),
+			"error":      sharedC.UiErrorResp(err),
+			"is_loading": false,
 		})
 		return
 	}

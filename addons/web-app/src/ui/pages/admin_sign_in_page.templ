@@ -40,14 +40,20 @@ templ AdminSignInContent() {
 						password: '',
 						remember_me: '',
 						error: '',
+						is_loading: false,
 					}"
 					data-on:submit__prevent="
+						if ($is_loading) {
+						    return;
+						}
 						$submitted = true;
 						if (
 						    !validationController.isFormValidSignIn($email,$password)
 						) {
 						    return;
 						}
+						$error = '';
+						$is_loading = true;
 						@post('/v1/admin/auth/sign-in', {contentType: 'form'})
 					"
 					enctype="multipart/form-data"
@@ -65,9 +71,14 @@ templ AdminSignInContent() {
 
 					<button
 						type="submit"
+						data-attr:disabled="$is_loading"
 						class="w-full rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
 					>
-						Sign in
+						<span data-show="$is_loading" style="display: none;" class="inline-flex items-center justify-center gap-2">
+							<span aria-hidden="true" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+							<span>Signing in…</span>
+						</span>
+						<span data-show="!$is_loading">Sign in</span>
 					</button>
 
 					// field status in real time

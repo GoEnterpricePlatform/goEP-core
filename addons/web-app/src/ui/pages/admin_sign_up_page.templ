@@ -40,14 +40,20 @@ templ AdminSignUpContent() {
 						password: '',
 						confirm_password: '',
 						error: '',
+						is_loading: false,
 					}"
 					data-on:submit__prevent="
+						if ($is_loading) {
+						    return;
+						}
 						$submitted = true;
 						if (
 						    !validationController.isFormValidSignUp($email,$password,$confirm_password)
 						) {
 						    return;
 						}
+						$error = '';
+						$is_loading = true;
 						@post('/v1/admin/auth/sign-up', {contentType: 'form'})
 					"
 					enctype="multipart/form-data"
@@ -66,9 +72,14 @@ templ AdminSignUpContent() {
 
 					<button
 						type="submit"
+						data-attr:disabled="$is_loading"
 						class="w-full rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
 					>
-						Sign up
+						<span data-show="$is_loading" style="display: none;" class="inline-flex items-center justify-center gap-2">
+							<span aria-hidden="true" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+							<span>Creating account…</span>
+						</span>
+						<span data-show="!$is_loading">Sign up</span>
 					</button>
 
 					// field status in real time

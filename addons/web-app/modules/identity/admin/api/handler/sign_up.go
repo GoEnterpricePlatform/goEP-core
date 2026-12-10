@@ -20,7 +20,8 @@ func (h *Handler) SignUp(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(sharedD.NewAppError(sharedD.ErrCodeInvalidParams, "invalid form")),
+			"error":      sharedC.UiErrorResp(sharedD.NewAppError(sharedD.ErrCodeInvalidParams, "invalid form")),
+			"is_loading": false,
 		})
 		return
 	}
@@ -35,7 +36,8 @@ func (h *Handler) SignUp(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(err),
+			"error":      sharedC.UiErrorResp(err),
+			"is_loading": false,
 		})
 		return
 	}
@@ -47,7 +49,8 @@ func (h *Handler) SignUp(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		sse := datastar.NewSSE(w, r)
 		sse.MarshalAndPatchSignals(map[string]any{
-			"error": sharedC.UiErrorResp(err),
+			"error":      sharedC.UiErrorResp(err),
+			"is_loading": false,
 		})
 		return
 	}
