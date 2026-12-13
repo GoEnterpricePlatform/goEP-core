@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/GoEnterpricePlatform/goEP-core/addons/web-app/resources"
 	appConfig "github.com/GoEnterpricePlatform/goEP-core/internal/config"
 	backendModules "github.com/GoEnterpricePlatform/goEP-core/internal/modules/backend"
 	modulei18n "github.com/GoEnterpricePlatform/goEP-core/internal/modules/i18n"
@@ -55,6 +56,7 @@ func New() http.Handler {
 		APIv1:      v1,
 		WebMux:     mux,
 		TemplateV1: templateV1,
+		StaticPath: resources.StaticPath,
 		AddonsDir:  "addons",
 	})
 	if err != nil {

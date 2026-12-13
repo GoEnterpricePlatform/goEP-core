@@ -25,7 +25,6 @@ func NewSrcHandler(mux *http.ServeMux, templateV1 *http.ServeMux, mdwSrvtmpl *mi
 		AvailableModules: availableModules,
 		UserSrv:          userSrv,
 	}
-
 	// Redirects requests from "/" to the landing page
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/landing", http.StatusFound)
