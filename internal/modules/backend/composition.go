@@ -36,6 +36,7 @@ type Config struct {
 	APIv1      *http.ServeMux
 	WebMux     *http.ServeMux
 	TemplateV1 *http.ServeMux
+	StaticPath func(string) string
 	AddonsDir  string
 }
 
@@ -97,6 +98,9 @@ func Initialize(cfg Config) (*Modules, error) {
 	}
 	if err := registry.InitializePermissionInitializers(services); err != nil {
 		return nil, err
+	}
+	if err := registerModulesAPI(cfg.APIv1, services, order, cfg.StaticPath); err != nil {
+		return nil, fmt.Errorf("register module API: %w", err)
 	}
 	if len(webManifests) > 0 {
 		if cfg.WebMux == nil || cfg.TemplateV1 == nil {
