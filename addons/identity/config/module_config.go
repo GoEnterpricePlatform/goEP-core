@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	identityAdminHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/admin/handler"
 	adminService "github.com/GoEnterpricePlatform/goEP-core/addons/identity/admin/service"
 	authHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/auth/handler"
 	authService "github.com/GoEnterpricePlatform/goEP-core/addons/identity/auth/service"
@@ -181,6 +182,7 @@ func NewIdentityModule(cfg ModuleConfig) (*Module, error) {
 	// Register handlers
 	authHandler.NewAuthHandler(cfg.APIv1, authSrv, tokenSrv, cfg.AppEnvs.AppEnv, authApiMdw)
 	userHandler.NewUserHandler(cfg.APIv1, userSrv, authApiMdw)
+	identityAdminHandler.NewHandler(userSrv, roleSrv, permissionSrv, authApiMdw).RegisterRoutes(cfg.APIv1)
 	return &Module{
 		AuthSrv:       authSrv,
 		UserSrv:       userSrv,
