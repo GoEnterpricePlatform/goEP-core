@@ -15,11 +15,13 @@ import (
 	otpCodeRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/opt-codes/repository/mongo"
 	otpCodePostgresRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/opt-codes/repository/postgresql"
 	otpCodeService "github.com/GoEnterpricePlatform/goEP-core/addons/identity/opt-codes/service"
+	identityPermissionHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/handler"
 	permissionInitializer "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/initializer"
 	permissionRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/repository/mongo"
 	permissionPostgresRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/repository/postgresql"
 	permissionService "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/service"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
+	identityRoleHandler "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/handler"
 	roleInitializer "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/initializer"
 	roleRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/repository/mongo"
 	rolePostgresRepository "github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/repository/postgresql"
@@ -172,8 +174,8 @@ func NewIdentityModule(cfg ModuleConfig) (*Module, error) {
 	otpCodeSrv := otpCodeService.NewOtpCodeSrv(otpCodeRepo)
 	mailerSrv := mailerService.NewMailerSrv(mailerAdt, cfg.AppEnvs.AppName)
 	authSrv := authService.NewAuthSrv(userRepo, roleRepo, permissionRepo, userFileStg, sessionSrv, otpCodeSrv, mailerSrv)
-	userSrv := userService.NewUserSrv(userRepo, userFileStg, mdlName)
-	roleSrv := roleService.NewRoleSrv(roleRepo)
+	userSrv := userService.NewUserSrv(userRepo, userFileStg, roleRepo, mdlName)
+	roleSrv := roleService.NewRoleSrv(roleRepo, permissionRepo)
 	permissionSrv := permissionService.NewPermissionSrv(permissionRepo, roleRepo)
 
 	// service - admin
@@ -182,7 +184,9 @@ func NewIdentityModule(cfg ModuleConfig) (*Module, error) {
 	// Register handlers
 	authHandler.NewAuthHandler(cfg.APIv1, authSrv, tokenSrv, cfg.AppEnvs.AppEnv, authApiMdw)
 	userHandler.NewUserHandler(cfg.APIv1, userSrv, authApiMdw)
-	identityAdminHandler.NewHandler(userSrv, roleSrv, permissionSrv, authApiMdw).RegisterRoutes(cfg.APIv1)
+	identityRoleHandler.NewHandler(roleSrv, authApiMdw).RegisterRoutes(cfg.APIv1)
+	identityPermissionHandler.NewHandler(cfg.APIv1, permissionSrv, authApiMdw)
+	identityAdminHandler.NewHandler(adminSrv, authApiMdw).RegisterRoutes(cfg.APIv1)
 	return &Module{
 		AuthSrv:       authSrv,
 		UserSrv:       userSrv,

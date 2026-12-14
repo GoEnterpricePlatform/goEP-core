@@ -5,7 +5,7 @@ import (
 	"github.com/GoEnterpricePlatform/goEP-core/internal/shared/i18n"
 )
 
-templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup) {
+templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup, canUpdate, canDelete, canAssignPermissions bool) {
 	<div id="role-list" class="w-full">
 		<div class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
 			<div class="overflow-x-auto">
@@ -20,23 +20,27 @@ templ RoleList(roles []*domain.Role, permissionGroups []PermissionGroup) {
 								{ i18n.T(ctx, "identity.roles.name") }
 							</th>
 
-							<th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">
-								{ i18n.T(ctx, "identity.roles.actions") }
-							</th>
+							if canUpdate || canDelete || canAssignPermissions {
+								<th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">
+									{ i18n.T(ctx, "identity.roles.actions") }
+								</th>
+							}
 						</tr>
 					</thead>
 
 					<tbody id="role-list-body" class="divide-y divide-zinc-200">
 						for _, role := range roles {
-							@RoleRow(role)
+							@RoleRow(role, canUpdate, canDelete, canAssignPermissions)
 						}
 					</tbody>
 				</table>
 			</div>
 		</div>
 		<div id="role-permission-dialogs">
-			for _, role := range roles {
-				@RolePermissionAssignmentDialog(role, permissionGroups)
+			if canAssignPermissions {
+				for _, role := range roles {
+					@RolePermissionAssignmentDialog(role, permissionGroups)
+				}
 			}
 		</div>
 	</div>

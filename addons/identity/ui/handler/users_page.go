@@ -108,7 +108,7 @@ func (h *Handler) UsersPage(w http.ResponseWriter, r *http.Request) {
 		values.Set("page", strconv.Itoa(target))
 		return "/v1/goep-admin/users?" + values.Encode()
 	}
-	canAssignRoles := claimsHasPermission(claims.Permissions, string(permissionDomain.PAdminManage))
+	canAssignRoles := claimsHasPermission(claims.Permissions, string(permissionDomain.PUserAssignRoles))
 	saved := r.URL.Query().Get("saved") == "1"
 	h.renderDashboard(w, r, claims, "users", identityPages.UsersContent(items, roles, query, roleID, status, page, totalPages, total, pageURL(page-1), pageURL(page+1), canAssignRoles, saved))
 }
@@ -150,16 +150,12 @@ func (h *Handler) SetUserActive(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/goep-admin/auth/sign-in", http.StatusFound)
 		return
 	}
-	if claims.UserID == r.PathValue("userID") {
-		http.Error(w, "You cannot change your own account status", http.StatusBadRequest)
-		return
-	}
 	active, err := strconv.ParseBool(r.FormValue("active"))
 	if err != nil {
 		http.Error(w, "Invalid user status", http.StatusBadRequest)
 		return
 	}
-	if err := h.UserSrv.SetActive(r.Context(), r.PathValue("userID"), active); err != nil {
+	if err := h.UserSrv.SetActive(r.Context(), claims.UserID, r.PathValue("userID"), active); err != nil {
 		http.Error(w, "Unable to update user status", http.StatusInternalServerError)
 		return
 	}
@@ -178,42 +174,12 @@ func (h *Handler) SetUserRoles(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/goep-admin/auth/sign-in", http.StatusFound)
 		return
 	}
-	userID := r.PathValue("userID")
-	if claims.UserID == userID {
-		http.Error(w, "You cannot change your own roles", http.StatusBadRequest)
-		return
-	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Invalid role assignment", http.StatusBadRequest)
 		return
 	}
-	if _, err := h.UserSrv.Get(r.Context(), userID); err != nil {
-		http.Error(w, "User not found", http.StatusNotFound)
-		return
-	}
-	roles, err := h.RoleSrv.GetAll(r.Context())
-	if err != nil {
-		http.Error(w, "Unable to load roles", http.StatusInternalServerError)
-		return
-	}
-	validRoles := make(map[string]struct{}, len(roles))
-	for _, role := range roles {
-		validRoles[role.ID] = struct{}{}
-	}
-	roleIDs := make([]string, 0, len(r.Form["role_ids"]))
-	seen := make(map[string]struct{}, len(r.Form["role_ids"]))
-	for _, roleID := range r.Form["role_ids"] {
-		if _, ok := validRoles[roleID]; !ok {
-			http.Error(w, "Invalid role", http.StatusBadRequest)
-			return
-		}
-		if _, ok := seen[roleID]; ok {
-			continue
-		}
-		seen[roleID] = struct{}{}
-		roleIDs = append(roleIDs, roleID)
-	}
-	if err := h.UserSrv.SetRoles(r.Context(), userID, roleIDs); err != nil {
+	userID := r.PathValue("userID")
+	if _, err := h.UserSrv.SetRoles(r.Context(), claims.UserID, userID, r.Form["role_ids"]); err != nil {
 		http.Error(w, "Unable to update user roles", http.StatusInternalServerError)
 		return
 	}

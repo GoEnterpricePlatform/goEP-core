@@ -19,6 +19,9 @@ func NewUserHandler(server *http.ServeMux, userSrv port.UserSrv, authApiMdw *mid
 	}
 
 	server.Handle("POST /users/{userId}/avatar", h.AuthApiMdw.AccessTokenMdw(h.UploadAvatar))
+	server.Handle("GET /identity/users", h.AuthApiMdw.AccessTokenMdw(h.ListUsers))
+	server.Handle("PATCH /identity/users/{userID}/status", h.AuthApiMdw.AccessTokenMdw(h.SetUserActive))
+	server.Handle("PUT /identity/users/{userID}/roles", h.AuthApiMdw.AccessTokenMdw(h.SetUserRoles))
 
 	return h
 }

@@ -23,7 +23,9 @@ type RoleSrv interface {
 	Create(ctx context.Context, role *domain.Role) error
 	Get(ctx context.Context, id string) (*domain.Role, error)
 	GetAll(ctx context.Context) ([]*domain.Role, error)
-	SetPermissions(ctx context.Context, id string, permissionIDs []string) error
+	GetAllWithPermissions(ctx context.Context) ([]*domain.Role, error)
+	SetPermissions(ctx context.Context, id string, permissionIDs []string) ([]string, error)
 	Update(ctx context.Context, id string, role *domain.Role) error
+	UpdateName(ctx context.Context, id, name string) (*domain.Role, error)
 	Delete(ctx context.Context, id string) error
 }

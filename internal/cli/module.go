@@ -315,6 +315,7 @@ func createModule(root, name, displayNameEn, displayNameEs, summaryEn, summaryEs
 		filepath.Join("config", "module_config.go"):                   moduleConfigTemplateWithUI(name),
 		filepath.Join("config", "backend_module.go"):                  backendModuleTemplate(name),
 		filepath.Join("initializer", "permissions", "permissions.go"): permissionInitializerTemplate(name),
+		filepath.Join("core", "core.go"):                              "package core\n",
 		filepath.Join("domain", "domain.go"):                          domainTemplate(name),
 		filepath.Join("static", "assets.json"):                        assetsManifestTemplate(),
 		filepath.Join("static", "src", "ts", ".gitkeep"):              "",

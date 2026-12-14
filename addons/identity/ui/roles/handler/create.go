@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/core"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/roles/domain"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
@@ -89,11 +90,19 @@ func (h Handler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if err := sse.PatchElementTempl(
-		components.RoleRow(role),
+		components.RoleRow(
+			role,
+			h.hasPermission(r, string(permissionDomain.PRoleUpdate)),
+			h.hasPermission(r, string(permissionDomain.PRoleDelete)),
+			h.hasPermission(r, string(permissionDomain.PRoleAssignPermissions)),
+		),
 		datastar.WithSelector("#role-list-body"),
 		datastar.WithModeAppend(),
 	); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !h.hasPermission(r, string(permissionDomain.PRoleAssignPermissions)) {
 		return
 	}
 	permissions, err := h.PermissionSrv.GetAll(r.Context())

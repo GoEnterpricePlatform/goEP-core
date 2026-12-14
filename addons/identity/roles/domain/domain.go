@@ -1,9 +1,12 @@
 package domain
 
+import permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
+
 type Role struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	PermissionIDs []string 
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	PermissionIDs []string
+	Permissions   []*permissionDomain.Permission `json:"permissions,omitempty"`
 }
 
 // Initialize PermissionIDs as an empty slice to allow MongoDB $addToSet operations.

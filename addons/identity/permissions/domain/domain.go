@@ -29,9 +29,8 @@ const (
 	// When used: access to the administrative panel, starting any internal system operations
 	PAdminAccess PermissionName = "identity.admin.access"
 
-	// The user can manage other administrative accounts.
-	// What it's for: creating admins, editing other admins' permissions, revoking access
-	// When to use it: adding/removing administrators, changing roles or permissions
+	// Deprecated: use the action-specific user and role permissions below.
+	// Kept so existing permission records and integrations remain recognizable.
 	PAdminManage PermissionName = "identity.admin.manage"
 
 	// The user can view system users and their basic information.
@@ -43,6 +42,15 @@ const (
 	// What it is for: Enable administrative control over user availability without modifying user data.
 	// When used: Activating or deactivating user accounts, suspending access, enforcing moderation decisions.
 	PUserChangeActive PermissionName = "identity.user.change.active"
+
+	// User role assignment is separate from changing account status.
+	PUserAssignRoles PermissionName = "identity.user.roles.assign"
+
+	// Role capabilities are split by operation so each action can be granted independently.
+	PRoleCreate            PermissionName = "identity.role.create"
+	PRoleUpdate            PermissionName = "identity.role.update"
+	PRoleDelete            PermissionName = "identity.role.delete"
+	PRoleAssignPermissions PermissionName = "identity.role.permissions.assign"
 
 	// The user can view global system configuration.
 	// What it is for: Provide visibility into system-wide settings without allowing changes.

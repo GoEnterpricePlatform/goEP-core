@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	permissionDomain "github.com/GoEnterpricePlatform/goEP-core/addons/identity/permissions/domain"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/tokens/claim"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/components"
 	identityPages "github.com/GoEnterpricePlatform/goEP-core/addons/identity/ui/pages"
@@ -43,5 +44,11 @@ func (h *Handler) RolesPermissionsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	groups := components.GroupPermissions(permissions)
 	saved := r.URL.Query().Get("saved") == "1"
-	h.renderDashboard(w, r, claims, "roles-permissions", identityPages.RolesPermissionsContent(roles, groups, saved))
+	h.renderDashboard(w, r, claims, "roles-permissions", identityPages.RolesPermissionsContent(
+		roles, groups, saved,
+		claimsHasPermission(claims.Permissions, string(permissionDomain.PRoleCreate)),
+		claimsHasPermission(claims.Permissions, string(permissionDomain.PRoleUpdate)),
+		claimsHasPermission(claims.Permissions, string(permissionDomain.PRoleDelete)),
+		claimsHasPermission(claims.Permissions, string(permissionDomain.PRoleAssignPermissions)),
+	))
 }

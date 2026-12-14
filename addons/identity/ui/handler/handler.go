@@ -55,10 +55,10 @@ func (h *Handler) RegisterRoutes(templateV1 *http.ServeMux) {
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PUserChangeActive), http.HandlerFunc(h.SetUserActive)),
 	))
 	templateV1.Handle("POST /goep-admin/users/{userID}/roles", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PAdminManage), http.HandlerFunc(h.SetUserRoles)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PUserAssignRoles), http.HandlerFunc(h.SetUserRoles)),
 	))
 	templateV1.Handle("POST /goep-admin/roles/{roleID}/permissions", h.MdwSrvTmpl.Authenticate(
-		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PAdminManage), http.HandlerFunc(h.SetRolePermissions)),
+		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PRoleAssignPermissions), http.HandlerFunc(h.SetRolePermissions)),
 	))
 	templateV1.Handle("/goep-admin/roles-permissions", h.MdwSrvTmpl.Authenticate(
 		h.MdwSrvTmpl.RequirePermission(string(permissionDomain.PIdentityViewRolesPermissions), http.HandlerFunc(h.RolesPermissionsPage)),
