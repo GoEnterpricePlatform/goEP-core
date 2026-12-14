@@ -17,7 +17,7 @@ func (s *Service) SignIn(ctx context.Context, email string, password string, rem
 	}
 
 	if !user.IsActive {
-		return nil, nil, sharedD.ManageError(sharedD.ErrAccountInactive, "")
+		return nil, nil, sharedD.ManageError(sharedD.ErrInvalidCredentials, "")
 	}
 
 	err = encryption.CheckPassword(password, user.UserPassAuth.PasswordHash)

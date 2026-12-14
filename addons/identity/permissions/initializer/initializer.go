@@ -20,9 +20,13 @@ func NewPermissionItz(permissionRepo port.PermissionRepo) *Initializer {
 func (i *Initializer) SeedEssentialPermissions(ctx context.Context) ([]*domain.Permission, error) {
 	permissionNames := []domain.PermissionName{
 		domain.PAdminAccess,
-		domain.PAdminManage,
 		domain.PUserRead,
 		domain.PUserChangeActive,
+		domain.PUserAssignRoles,
+		domain.PRoleCreate,
+		domain.PRoleUpdate,
+		domain.PRoleDelete,
+		domain.PRoleAssignPermissions,
 		domain.PSettingsRead,
 		domain.PSettingsUpdate,
 	}
@@ -33,7 +37,7 @@ func (i *Initializer) SeedEssentialPermissions(ctx context.Context) ([]*domain.P
 			return nil, err
 		}
 		if !exists {
-			if err := i.PermissionRepo.Insert(ctx, domain.NewPermission(name,domain.PermissionTypeSystem)); err != nil {
+			if err := i.PermissionRepo.Insert(ctx, domain.NewPermission(name, domain.PermissionTypeSystem)); err != nil {
 				return nil, err
 			}
 		}

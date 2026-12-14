@@ -18,35 +18,7 @@ func (h *Handler) SetRolePermissions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	roleID := r.PathValue("roleID")
-	if _, err := h.RoleSrv.Get(r.Context(), roleID); err != nil {
-		http.Error(w, "Role not found", http.StatusNotFound)
-		return
-	}
-	permissions, err := h.PermissionSrv.GetAll(r.Context())
-	if err != nil {
-		http.Error(w, "Unable to load permissions", http.StatusInternalServerError)
-		return
-	}
-	validPermissions := make(map[string]struct{}, len(permissions))
-	for _, permission := range permissions {
-		if permission != nil {
-			validPermissions[permission.ID] = struct{}{}
-		}
-	}
-	permissionIDs := make([]string, 0, len(r.Form["permission_ids"]))
-	seen := make(map[string]struct{}, len(r.Form["permission_ids"]))
-	for _, permissionID := range r.Form["permission_ids"] {
-		if _, ok := validPermissions[permissionID]; !ok {
-			http.Error(w, "Invalid permission", http.StatusBadRequest)
-			return
-		}
-		if _, ok := seen[permissionID]; ok {
-			continue
-		}
-		seen[permissionID] = struct{}{}
-		permissionIDs = append(permissionIDs, permissionID)
-	}
-	if err := h.RoleSrv.SetPermissions(r.Context(), roleID, permissionIDs); err != nil {
+	if _, err := h.RoleSrv.SetPermissions(r.Context(), roleID, r.Form["permission_ids"]); err != nil {
 		http.Error(w, "Unable to update role permissions", http.StatusInternalServerError)
 		return
 	}

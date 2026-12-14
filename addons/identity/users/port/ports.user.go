@@ -5,6 +5,7 @@ import (
 	"io"
 	"time"
 
+	identityCore "github.com/GoEnterpricePlatform/goEP-core/addons/identity/core"
 	"github.com/GoEnterpricePlatform/goEP-core/addons/identity/users/domain"
 )
 
@@ -38,8 +39,9 @@ type UserSrv interface {
 	List(ctx context.Context, filter UserFilter) ([]*domain.User, int, error)
 	Get(ctx context.Context, userID string) (*domain.User, error)
 	GetAvatarURL(ctx context.Context, userID string) (string, error)
-	SetActive(ctx context.Context, userID string, active bool) error
-	SetRoles(ctx context.Context, userID string, roleIDs []string) error
+	SetActive(ctx context.Context, actorID, userID string, active bool) error
+	SetRoles(ctx context.Context, actorID, userID string, roleIDs []string) ([]string, error)
+	ListUsers(ctx context.Context, query identityCore.UsersQuery) (*identityCore.UsersPage, error)
 	UploadAvatar(ctx context.Context, path string, file io.Reader, userID string, contentType string) error
 }
 
